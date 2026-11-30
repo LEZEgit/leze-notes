@@ -16,7 +16,7 @@ Phase 0 output of `/speckit-plan`. Each entry: **Decision**, **Rationale**, **Al
 
 ## R3. Local storage
 
-- **Decision**: All note text, folders, FTS index, sync base state, op queue and trash in one SQLite database (`expo-sqlite`); images as files in the app document directory, tracked in SQLite. *(Pending Anish's answer on the local-storage card.)*
+- **Decision**: All note text, folders, FTS index, sync base state, op queue and trash in one SQLite database (`expo-sqlite`); images as files in the app document directory, tracked in SQLite. *Chosen by Anish, 2026-11-30.*
 - **Rationale**: One transaction updates text, search index and sync state together, so a crash can't leave them disagreeing (constitution I). Plain files already exist in R2 for interoperability.
 - **Alternatives**: Mirror `.md` files on the phone with SQLite as index (two stores that can drift); exposing files in the iOS Files app (outside edits need file watching and new conflict paths).
 
