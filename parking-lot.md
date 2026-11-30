@@ -18,3 +18,6 @@ New ideas land here, not in the code. Review at the end of the six-week time box
 | Non-image attachments (PDF, audio) | Q5 follow-up | v1 does images only. |
 | Download images on demand (save phone storage) | Sync design | v1 downloads all images for offline use. |
 | Rewrite hot screens natively (Swift modules via EAS) | Stack choice | Only if a screen feels non-native in daily use. |
+| Slide-out folder drawer / hideable sidebar | Clarify Q2 | For iPad and desktop layouts. |
+| Per-folder locks | Clarify Q5 | v1 locks the whole app. |
+| Bucket-level trash (recover from any device) | Clarify Q4 | v1 keeps trash on the phone only. |
