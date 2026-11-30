@@ -2,10 +2,22 @@
 
 **Feature Branch**: `001-ios-markdown-notes`
 **Created**: 2026-11-30
-**Status**: Draft (round 3: all key questions answered; items marked *(proposed)* are my defaults, change any you disagree with)
+**Status**: Clarified (2026-11-30). Items marked *(proposed)* are drafting defaults.
 **Input**: "An iOS Markdown editor app (mobile first) that syncs to my Cloudflare bucket or Google Drive storage and replaces Joplin for me. I often use my iPhone as a journal and for reading notes taken on the desktop."
 
 > Spec Kit convention: this file says **what** and **why**, never **how**. No frameworks, languages or APIs here. The stack and sync algorithm go in `plan.md` later.
+
+---
+
+## Clarifications
+
+### Session 2026-11-30
+
+- Q: How should a note's title relate to its file name? → A: The first line names the file once, at creation; later edits never rename it. Renaming is an explicit action.
+- Q: How should folders work on the iPhone screen? → A: A full-screen expandable folder tree (collapsible branches) as the home screen; tap a folder to drill into its notes, swipe back. No slide-out drawer in v1.
+- Q: Should the app have a quick "today's journal entry" action? → A: Yes, one note per day: one tap opens or creates today's note (default `Journal/YYYY/YYYY-MM-DD.md`, folder configurable); further entries that day go in the same note.
+- Q: Where should deleted notes go so you can recover them? → A: Trash only on the phone: deleted notes are kept locally for 30 days and the file is removed from the bucket right away; no trash folder in the bucket.
+- Q: Should the app lock behind Face ID? → A: Optional whole-app Face ID lock, off by default, with device passcode fallback; content hidden in the app switcher when enabled.
 
 ---
 
@@ -17,7 +29,7 @@ As the owner, I open the app, create a note in my journal folder, and write in M
 
 **Why this priority**: Journaling on the iPhone is the main daily use. If writing is not fast and safe, nothing else matters.
 
-**Independent Test**: In airplane mode, create and edit notes, force quit the app, reopen. All text is there.
+**Independent Test**: In airplane mode, tap "Today", write an entry, create and edit other notes, force quit the app, reopen. All text is there.
 
 **Acceptance Scenarios**:
 1. **Given** no network, **When** I create a note and type, **Then** it is saved locally within 1 second of my last keystroke.
@@ -42,18 +54,18 @@ As the owner, I write notes on my desktop, and on my iPhone I see them, rendered
 
 ---
 
-### User Story 3 - Organize with nested folders and a sidebar I control (Priority: P1)
+### User Story 3 - Organize with nested folders in a collapsible tree (Priority: P1)
 
-As the owner, I organize notes in folders nested to any depth, and I can collapse or hide the folder sidebar so the note gets the full screen.
+As the owner, I organize notes in folders nested to any depth, browse them in a folder tree whose branches I can collapse, and read notes full-screen.
 
 **Why this priority**: Explicit pain point with Joplin and a stated priority.
 
-**Independent Test**: Create a 3-level folder tree, move notes between levels, collapse and expand branches, hide the sidebar.
+**Independent Test**: Create a 3-level folder tree, move notes between levels, collapse and expand branches, drill in and swipe back.
 
 **Acceptance Scenarios**:
 1. **Given** a folder, **When** I create a subfolder inside it, **Then** it appears nested, with no depth limit.
 2. **Given** a nested tree, **When** I collapse a branch, **Then** it stays collapsed next time I open the app.
-3. **Given** I'm reading a note, **Then** no sidebar or chrome takes space unless I ask for it.
+3. **Given** I'm reading a note, **Then** it fills the screen; the folder tree is one swipe-back away.
 4. **Given** a note or folder, **When** I move it to another folder, **Then** the move syncs like any other edit.
 
 ---
@@ -103,14 +115,15 @@ As the owner, I paste a screenshot or pick a photo while writing, and it appears
 ### Edge Cases
 
 - The same note is edited on the phone (offline) and on the desktop before the phone reconnects. Both versions are kept: the remote one stays as the note, the local one is saved next to it as `Title (conflict iPhone 2026-11-30 1412).md`, and the app shows a conflict badge until the user resolves it.
-- A file in the bucket is not valid UTF-8 or is not Markdown (e.g. `.pdf`). Image files are synced as attachments (FR-060); other file types are synced but not shown as notes.
+- A file in the bucket is not valid UTF-8 or is not Markdown (e.g. `.pdf`). Image files are synced as attachments (FR-060); other file types are ignored (left untouched in the bucket, not downloaded).
 - A file name contains characters iOS or other platforms can't store (`/`, `:`, trailing dots).
 - A note is deleted on one device and edited on another.
 - A folder is renamed or moved on one device while a note inside it is edited on another.
 - Sync is interrupted halfway (app backgrounded, network drops). No partial or corrupt notes.
 - Credentials expire or are revoked. Local editing keeps working; sync shows a clear error.
 - The bucket is empty, or already contains files the app did not create.
-- Two notes with the same title in the same folder.
+- Today's journal note is created on the phone (offline) and also on the desktop before sync: both files have the same path, so this is handled as a normal conflict (both versions kept, FR-029).
+- Two notes with the same title in the same folder: the newer file name gets a numeric suffix (`Title 2.md`).
 - Very large notes (e.g. 1 MB of text) and very large libraries (e.g. 5,000 notes).
 - A note links an image that doesn't exist (yet) in the bucket: show a placeholder, keep the link.
 - A note is moved to another folder: its images must keep working (move them along, or rewrite relative links).
@@ -124,15 +137,17 @@ As the owner, I paste a screenshot or pick a photo while writing, and it appears
 
 **Editing**
 - **FR-001**: Users MUST be able to create, edit, rename, and delete notes written in Markdown.
+- **FR-005**: A note's title is its file name (without `.md`). When a new note is first saved, its file name is taken from its first line (stripped of Markdown markers, unsafe characters replaced; "Untitled" plus a timestamp if empty). Later edits to the first line MUST NOT rename the file; the user renames a note explicitly.
 - **FR-002**: The editor MUST format Markdown live and inline as the user types (Bear/Obsidian live-preview style, no separate preview mode), and render CommonMark plus GitHub-flavored extensions (tables, task lists, strikethrough, fenced code).
 - **FR-003**: Notes MUST save locally automatically; there is no save button.
-- **FR-004**: Deleted notes MUST go to a trash and be recoverable for 30 days *(proposed)*.
+- **FR-004**: Deleted notes MUST go to a trash kept on the phone for 30 days, from which they can be restored (restoring re-creates the file in the bucket). Deleting removes the file from the bucket immediately; there is no trash folder in the bucket. Notes deleted elsewhere (e.g. on desktop) that the phone had synced also land in the phone's trash.
 
 **Organization**
 - **FR-010**: Users MUST be able to create folders nested to unlimited depth, and move notes and folders between them.
-- **FR-011**: The folder sidebar MUST be collapsible per branch and fully hideable; collapse state persists.
+- **FR-011**: On iPhone, the home screen MUST be a full-screen folder tree with branches that expand and collapse; collapse state persists. Tapping a folder drills into its note list, tapping a note opens it full-screen, and swipe-back returns. No slide-out sidebar drawer in v1 (the hideable sidebar applies to future iPad/desktop layouts).
 - **FR-012**: Users MUST be able to sort notes by modified date (default), created date, or title *(proposed)*.
 - **FR-013**: Users MUST be able to pin notes to the top of a folder *(proposed; cheap, and Apple Notes has it)*.
+- **FR-014**: The app MUST offer a one-tap "Today" action (on the home screen, and as a Home Screen quick action) that opens today's journal note, creating it if missing at `<journal folder>/YYYY/YYYY-MM-DD.md` (journal folder configurable, default `Journal`). Daily notes are named by date, not by first line (exception to FR-005). The date follows the phone's local time zone.
 
 **Sync**
 - **FR-020**: The app MUST work fully offline; sync is a background activity, never a precondition for reading or writing.
@@ -159,6 +174,7 @@ As the owner, I paste a screenshot or pick a photo while writing, and it appears
 **Security & privacy**
 - **FR-040**: Storage credentials MUST be kept in the iOS Keychain.
 - **FR-041**: The app MUST NOT send note content or telemetry anywhere other than the user's storage.
+- **FR-042**: Users MUST be able to turn on an optional app lock (off by default). When on, the app requires Face ID (falling back to the device passcode) on launch and when returning after 1 minute *(proposed)* in the background, and hides note content in the app switcher.
 
 **Look & feel**
 - **FR-050**: The UI MUST follow iOS conventions (navigation, gestures, Dynamic Type, Dark Mode) at the polish level of Apple Notes.
@@ -166,8 +182,8 @@ As the owner, I paste a screenshot or pick a photo while writing, and it appears
 
 ### Key Entities
 
-- **Note**: a Markdown document. Has a title, body, created/modified times, a parent folder, and a stable identity that survives renames and moves.
-- **Folder**: a named container inside another folder (or the root). Has a stable identity that survives renames and moves.
+- **Note**: a Markdown document. Its title is its file name (FR-005). Has a body, created/modified times, and a parent folder. It is identified by its path in the bucket; renames and moves made in the app are tracked as moves (see sync-model.md §4).
+- **Folder**: a named container inside another folder (or the root), stored as a real path prefix; an empty folder is kept with a hidden marker file.
 - **Storage target**: a configured destination (R2 bucket or Google Drive folder) plus its credentials.
 - **Sync state**: per note, what the device last knew about the remote copy, used to tell "I changed it", "they changed it" and "we both changed it" apart.
 - **Attachment**: an image file stored alongside notes, referenced by one or more notes via relative links. Never edited in place, only added or removed.
@@ -191,6 +207,7 @@ As the owner, I paste a screenshot or pick a photo while writing, and it appears
 
 - Single user (the owner), with one iPhone plus desktop editors working on the same bucket.
 - On desktop, the bucket is reached through rclone (mount or bisync); LEZE does not ship desktop software in v1.
+- Recovering notes deleted on the desktop depends on the phone having synced them before the delete; desktop-side recovery is rclone's/the OS's concern.
 - Values marked *(proposed)* above are defaults chosen during drafting and can be changed during `/speckit-clarify`.
 - Design notes that feed `/speckit-plan`: `sync-model.md` (sync algorithm) and `stack-options.md` (Expo/React Native + EAS chosen, since there is no Mac).
 
