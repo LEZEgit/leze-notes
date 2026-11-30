@@ -46,14 +46,14 @@ On each sync: list the bucket (one `ListObjectsV2` call per 1,000 files gives pa
 | **changed** | **changed** | **conflict**: keep remote as the note, save local as `Title (conflict iPhone 2026-11-30 1412).md`, push that copy too |
 | new locally | absent | push (with `If-None-Match: *` so we never overwrite a file someone else just created) |
 | absent | new remotely | pull |
-| **deleted** locally | same | delete remote (if still `base_etag`) |
+| **deleted** locally | same | delete remote (after a `HEAD` confirms it is still `base_etag`; R2 has no conditional DELETE) |
 | deleted locally | **changed** | **edit wins over delete**: restore it locally from remote |
 | same | **deleted** remotely | delete locally (move to local trash) |
 | **changed** | deleted remotely | **edit wins over delete**: re-upload |
 
 Why the conditional writes matter: between "list" and "upload", the desktop could write the same file. Without `If-Match`, that write would be silently overwritten (a classic **lost update**, caused by a race between reading and writing). With it, R2 rejects our upload, and we treat the row as a conflict. It's optimistic concurrency control: no locks, just "write only if nothing changed since I looked".
 
-*Verify in the plan phase:* R2's support for `If-Match` / `If-None-Match` on `PutObject`. I believe it's supported, but it's the one property the whole design leans on, so it's worth a 30-minute spike in week 1.
+*Verified 2026-11-30 against Cloudflare's docs:* R2 `PutObject` supports `If-Match` and `If-None-Match` (including `*`) and returns `412 PreconditionFailed` when the condition fails. **`DeleteObject` has no conditional form**, so deletes use a check-then-delete (`HEAD`, compare ETag, then `DELETE`) with a tiny race window; see research.md R6. `CopyObject` supports destination conditions through R2-specific `cf-copy-destination-if-*` headers (beta).
 
 **Never use timestamps to decide who wins.** Phone and desktop clocks drift, and "last writer wins" is just a polite name for losing data. ETags and hashes are facts; clocks are opinions.
 

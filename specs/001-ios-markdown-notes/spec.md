@@ -115,7 +115,7 @@ As the owner, I paste a screenshot or pick a photo while writing, and it appears
 ### Edge Cases
 
 - The same note is edited on the phone (offline) and on the desktop before the phone reconnects. Both versions are kept: the remote one stays as the note, the local one is saved next to it as `Title (conflict iPhone 2026-11-30 1412).md`, and the app shows a conflict badge until the user resolves it.
-- A file in the bucket is not valid UTF-8 or is not Markdown (e.g. `.pdf`). Image files are synced as attachments (FR-060); other file types are synced but not shown as notes.
+- A file in the bucket is not valid UTF-8 or is not Markdown (e.g. `.pdf`). Image files are synced as attachments (FR-060); other file types are ignored (left untouched in the bucket, not downloaded).
 - A file name contains characters iOS or other platforms can't store (`/`, `:`, trailing dots).
 - A note is deleted on one device and edited on another.
 - A folder is renamed or moved on one device while a note inside it is edited on another.
