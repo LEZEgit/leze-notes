@@ -1,0 +1,4 @@
+specs/
+.specify/
+.claude/
+pnpm-lock.yaml
