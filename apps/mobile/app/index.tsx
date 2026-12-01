@@ -11,8 +11,9 @@ import { folderHref, openNote } from '../src/state/routes';
 import { HeaderButton, Separator } from '../src/ui/components';
 import { tap } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
-import { promptText, showActions, showError } from '../src/ui/prompt';
-import { spacing, useTheme } from '../src/ui/theme';
+import { showError } from '../src/ui/prompt';
+import { newFolder, showFolderActions } from '../src/state/folderActions';
+import { spacing, useTheme, iconSize } from '../src/ui/theme';
 import { dailyNoteTitle } from '@leze/core';
 
 const INDENT = 18;
@@ -39,23 +40,7 @@ export default function Home() {
     }
   }, [notes]);
 
-  const newFolder = useCallback(
-    async (parent: string) => {
-      const name = await promptText('New Folder', {
-        message: parent ? `Inside “${parent}”` : undefined,
-        okLabel: 'Create',
-      });
-      if (!name) return;
-      try {
-        await notes.createFolder(parent, name);
-        if (parent) await notes.setFolderCollapsed(parent, false);
-        bumpData();
-      } catch (e) {
-        showError(e);
-      }
-    },
-    [notes],
-  );
+  const addFolder = useCallback((parent: string) => void newFolder(notes, parent), [notes]);
 
   const newNote = useCallback(async () => {
     try {
@@ -68,35 +53,9 @@ export default function Home() {
   }, [notes]);
 
   const folderActions = useCallback(
-    (row: FlatRow) => {
-      const path = row.node.path;
-      showActions(row.node.name, [
-        { label: 'New Subfolder', onPress: () => void newFolder(path) },
-        {
-          label: 'Rename',
-          onPress: async () => {
-            const name = await promptText('Rename Folder', { defaultValue: row.node.name });
-            if (!name) return;
-            try {
-              await notes.renameFolder(path, name);
-              bumpData();
-            } catch (e) {
-              showError(e);
-            }
-          },
-        },
-        { label: 'Move', onPress: () => router.push({ pathname: '/move', params: { folder: path } }) },
-        {
-          label: row.node.totalCount ? `Delete (${row.node.totalCount} notes to Recently Deleted)` : 'Delete',
-          destructive: true,
-          onPress: async () => {
-            await notes.deleteFolder(path);
-            bumpData();
-          },
-        },
-      ]);
-    },
-    [notes, newFolder],
+    (row: FlatRow) =>
+      showFolderActions(notes, { path: row.node.path, name: row.node.name, totalCount: row.node.totalCount }),
+    [notes],
   );
 
   const toggle = useCallback(
@@ -137,12 +96,12 @@ export default function Home() {
                 { backgroundColor: colors.tint, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Icon name="sun.max.fill" size={22} color="#fff" />
+              <Icon name="sun.max.fill" size={iconSize.row} color="#fff" />
               <View style={{ marginLeft: spacing.md, flex: 1 }}>
                 <Text style={[type.headline, { color: '#fff' }]}>Today</Text>
                 <Text style={[type.footnote, { color: 'rgba(255,255,255,0.85)' }]}>{dailyNoteTitle(new Date())}</Text>
               </View>
-              <Icon name="chevron.right" size={15} color="rgba(255,255,255,0.85)" weight="semibold" />
+              <Icon name="chevron.right" size={iconSize.chevron} color="rgba(255,255,255,0.85)" weight="semibold" />
             </Pressable>
             <Text style={[type.footnote, styles.sectionLabel, { color: colors.secondary }]}>FOLDERS</Text>
             <View style={[styles.groupTop, { backgroundColor: colors.surface }]}>
@@ -198,7 +157,7 @@ export default function Home() {
           { paddingBottom: Math.max(insets.bottom, 12), backgroundColor: colors.bg, borderTopColor: colors.separator },
         ]}
       >
-        <HeaderButton icon="folder.badge.plus" label="New folder" onPress={() => void newFolder('')} />
+        <HeaderButton icon="folder.badge.plus" label="New folder" onPress={() => addFolder('')} />
         <Pressable accessibilityRole="button" accessibilityLabel="Recently deleted" onPress={() => router.push('/trash')}>
           <Text style={[type.footnote, { color: colors.secondary }]}>Recently Deleted</Text>
         </Pressable>
@@ -250,16 +209,16 @@ function FolderRowView({
       >
         {expandable ? (
           <View style={{ transform: [{ rotate: collapsed ? '0deg' : '90deg' }] }}>
-            <Icon name="chevron.right" size={13} color={colors.tertiary} weight="semibold" />
+            <Icon name="chevron.right" size={iconSize.chevron} color={colors.tertiary} weight="semibold" />
           </View>
         ) : null}
       </Pressable>
-      <Icon name={icon} size={22} color={colors.folder} />
+      <Icon name={icon} size={iconSize.row} color={colors.folder} />
       <Text numberOfLines={1} style={[type.body, { color: colors.text, flex: 1, marginLeft: spacing.md }]}>
         {name}
       </Text>
       <Text style={[type.body, { color: colors.secondary, marginRight: spacing.sm }]}>{count}</Text>
-      <Icon name="chevron.right" size={13} color={colors.tertiary} weight="semibold" />
+      <Icon name="chevron.right" size={iconSize.chevron} color={colors.tertiary} weight="semibold" />
     </Pressable>
   );
 }

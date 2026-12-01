@@ -8,7 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLiveQuery } from '../../src/state/app';
 import { Section, Separator } from '../../src/ui/components';
 import { Icon } from '../../src/ui/Icon';
-import { spacing, useTheme } from '../../src/ui/theme';
+import { spacing, useTheme, iconSize } from '../../src/ui/theme';
 
 export default function SettingsScreen() {
   const { colors, type } = useTheme();
@@ -22,7 +22,7 @@ export default function SettingsScreen() {
     >
       <Text style={[type.body, { color: disabled ? colors.tertiary : colors.text, flex: 1 }]}>{label}</Text>
       {value !== undefined ? <Text style={[type.body, { color: colors.secondary, marginRight: spacing.sm }]}>{value}</Text> : null}
-      {onPress && !disabled ? <Icon name="chevron.right" size={13} color={colors.tertiary} weight="semibold" /> : null}
+      {onPress && !disabled ? <Icon name="chevron.right" size={iconSize.chevron} color={colors.tertiary} weight="semibold" /> : null}
     </Pressable>
   );
 

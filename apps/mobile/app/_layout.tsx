@@ -20,7 +20,13 @@ export default function RootLayout() {
       <ThemeProvider
         value={{
           ...navTheme,
-          colors: { ...navTheme.colors, primary: colors.tint, background: colors.bg, card: colors.bg, text: colors.text },
+          colors: {
+            ...navTheme.colors,
+            primary: colors.tint,
+            background: colors.bg,
+            card: colors.bg,
+            text: colors.text,
+          },
         }}
       >
         <StatusBar style="auto" />
@@ -28,7 +34,15 @@ export default function RootLayout() {
           onReady={() => void SplashScreen.hideAsync().catch(() => undefined)}
           fallback={(error) =>
             error ? (
-              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.bg }}>
+              <View
+                style={{
+                  flex: 1,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: 24,
+                  backgroundColor: colors.bg,
+                }}
+              >
                 <Text style={{ color: colors.text, fontSize: 17, textAlign: 'center' }}>
                   LEZE Notes could not open its database.{'\n\n'}
                   {error.message}
@@ -50,8 +64,14 @@ export default function RootLayout() {
           >
             <Stack.Screen name="index" options={{ title: 'Notes', headerLargeTitle: true }} />
             <Stack.Screen name="folder/[...path]" options={{ headerLargeTitle: true }} />
-            <Stack.Screen name="note/[id]" options={{ title: '', contentStyle: { backgroundColor: colors.editorBg } }} />
-            <Stack.Screen name="search" options={{ title: 'Search', presentation: 'modal' }} />
+            <Stack.Screen
+              name="note/[id]"
+              options={{ title: '', contentStyle: { backgroundColor: colors.editorBg } }}
+            />
+            <Stack.Screen
+              name="search"
+              options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
+            />
             <Stack.Screen name="trash" options={{ title: 'Recently Deleted' }} />
             <Stack.Screen name="move" options={{ title: 'Move to…', presentation: 'modal' }} />
             <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />

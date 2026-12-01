@@ -17,6 +17,8 @@ export type AppToEditor =
       fontScale: number;
       /** Put the cursor at the end and focus (new notes, Today). */
       focus?: boolean;
+      /** Opened from search: highlight these words and scroll to the first match. */
+      find?: string;
     }
   | { type: 'insertImage'; relPath: string; alt: string }
   | { type: 'setTheme'; theme: Theme; fontScale: number }

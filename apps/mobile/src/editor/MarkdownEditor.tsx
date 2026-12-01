@@ -34,6 +34,8 @@ export interface MarkdownEditorProps {
   /** Directory that relative image links resolve against (file:// URL). */
   baseDir?: string;
   autoFocus?: boolean;
+  /** Opened from search: highlight these words and scroll to the first match. */
+  find?: string;
   /** Called for every accepted `changed` or `flush` message, in order. */
   onText: (text: string, kind: 'changed' | 'flush') => void;
   onSelection?: (formats: FormatOp[]) => void;
@@ -45,7 +47,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   props,
   ref,
 ) {
-  const { noteId, text, baseDir = '', autoFocus, onText, onSelection, onOpenLink, onPasteImage } = props;
+  const { noteId, text, baseDir = '', autoFocus, find, onText, onSelection, onOpenLink, onPasteImage } = props;
   const theme = useTheme();
   const web = useRef<WebViewHandle>(null);
   const ready = useRef(false);
@@ -69,6 +71,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       theme: theme.dark ? 'dark' : 'light',
       fontScale: theme.fontScale,
       focus: autoFocus,
+      find,
     });
     // Only when the note changes; text updates while editing must not reload the document.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -160,8 +163,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       automaticallyAdjustContentInsets={false}
       contentInsetAdjustmentBehavior="never"
       dataDetectorTypes="none"
-      bounces
-      scrollEnabled
+      // CodeMirror scrolls its own content; letting the WebView's outer scroll view move too makes
+      // iOS shift the page under the keyboard and hide the cursor.
+      bounces={false}
+      scrollEnabled={false}
       textInteractionEnabled
       webviewDebuggingEnabled={__DEV__}
       onContentProcessDidTerminate={() => {

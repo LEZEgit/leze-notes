@@ -137,12 +137,38 @@ describe('trash', () => {
     expect(await store.getNote(n.id)).toBeNull();
   });
 
+  it('names in Recently Deleted can be reused', async () => {
+    const a = await svc.createNote('', 'hi there');
+    await svc.trashNote(a.id);
+    const b = await svc.createNote('', 'hi there');
+    expect(b.path).toBe('hi there.md');
+    expect((await store.getNote(a.id))?.path).toBe('hi there 2.md'); // still in trash, renamed
+    await svc.trashNote(b.id);
+    const c = await svc.createNote('', 'Hi There');
+    expect(c.path).toBe('Hi There.md');
+    expect((await store.listTrash()).map((t) => t.title).sort()).toEqual(['hi there 2', 'hi there 3']);
+  });
+
+  it('frees trashed names for renames, moves and first-line titles too', async () => {
+    const a = await svc.createNote('', 'Taken');
+    await svc.trashNote(a.id);
+    const b = await svc.createNote('', 'Other');
+    expect((await svc.renameNote(b.id, 'Taken')).path).toBe('Taken.md');
+    const c = await svc.createNote('Box', 'Taken');
+    await svc.trashNote(c.id);
+    const d = await svc.createNote('', 'Taken');
+    expect(d.title).toBe('Taken 2'); // an active note still blocks
+    const e = await svc.createNote('Box');
+    expect((await svc.saveNote(e.id, 'Taken', { retitle: true })).path).toBe('Box/Taken.md');
+  });
+
   it('restores under a new name when the old one was taken', async () => {
     const n = await svc.createNote('', 'Name');
     await svc.trashNote(n.id);
-    await svc.createNote('', 'Name'); // takes "Name 2" because the trashed note still owns "Name"
+    await svc.createNote('', 'Name');
     const r = await svc.restoreNote(n.id);
-    expect(r.path).toBe('Name.md');
+    expect(r.path).toBe('Name 2.md');
+    expect(r.deletedAt).toBeNull();
   });
 });
 

@@ -15,6 +15,8 @@ export const palette = {
     quoteBar: '#D1D1D6',
     selection: 'rgba(200,129,26,0.25)',
     hr: '#D1D1D6',
+    findBg: 'rgba(255,204,0,0.35)',
+    findFirstBg: 'rgba(255,204,0,0.75)',
   },
   dark: {
     bg: '#000000',
@@ -25,6 +27,8 @@ export const palette = {
     quoteBar: '#48484A',
     selection: 'rgba(233,162,59,0.35)',
     hr: '#38383A',
+    findBg: 'rgba(255,214,10,0.30)',
+    findFirstBg: 'rgba(255,214,10,0.55)',
   },
 } as const;
 
@@ -108,6 +112,8 @@ export function editorTheme(theme: Theme, fontScale: number) {
           "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")",
         backgroundSize: 'contain',
       },
+      '.cm-search-hit': { backgroundColor: c.findBg, borderRadius: '3px' },
+      '.cm-search-hit-first': { backgroundColor: c.findFirstBg, boxShadow: `0 0 0 2px ${c.findFirstBg}` },
       '.cm-lp-done': { color: c.secondary, textDecoration: 'line-through' },
     },
     { dark: theme === 'dark' },

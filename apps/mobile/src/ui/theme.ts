@@ -52,6 +52,9 @@ const dark: Colors = {
   chip: 'rgba(118,118,128,0.24)',
 };
 
+/** Icon sizes (points). Tuned on device: the first build's icons were too small. */
+export const iconSize = { row: 27, header: 25, chevron: 15, toolbar: 23, small: 15, search: 18 } as const;
+
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 32 } as const;
 
 /** iOS text styles (points at the default Dynamic Type size). */
