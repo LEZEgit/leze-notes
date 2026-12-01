@@ -110,18 +110,18 @@ pnpm monorepo per plan.md: `apps/mobile/` (Expo app), `packages/core/` (pure TS)
 
 ### Tests for User Story 4 (constitution V) ⚠️ write first, ensure they fail
 
-- [ ] T040 [P] [US4] Encode the decision table from sync-model.md §3 as data and test every row in `packages/core/tests/unit/decide.test.ts`
+- [X] T040 [P] [US4] Encode the decision table from sync-model.md §3 as data and test every row in `packages/core/tests/unit/decide.test.ts`
 - [ ] T041 [P] [US4] Property test "no edit is ever lost" with fast-check over random interleavings of local edits, remote edits, deletes and interrupted runs, using an in-memory `StorageAdapter` and `LocalStore`, in `packages/core/tests/unit/noLostEdits.test.ts` (contracts/sync-engine.md invariants)
-- [ ] T042 [P] [US4] SigV4 signing test vectors (AWS published examples) in `packages/core/tests/unit/sigv4.test.ts`
-- [ ] T043 [P] [US4] Integration tests for `S3StorageAdapter` against MinIO in `packages/core/tests/integration/s3Adapter.test.ts`: list pagination, put with `ifMatch`/`ifAbsent` → `PreconditionFailed`, check-then-delete, copy with fallback
+- [X] T042 [P] [US4] SigV4 signing test vectors (AWS published examples) in `packages/core/tests/unit/sigv4.test.ts`
+- [ ] T043 [P] [US4] Integration tests for `S3StorageAdapter` against MinIO in `packages/core/tests/integration/s3Adapter.test.ts`: list pagination, put with `ifMatch`/`ifAbsent` → `PreconditionFailed`, check-then-delete, copy with fallback *(2026-12-01: same behaviours covered by unit tests with a fake fetch in `tests/unit/s3Adapter.test.ts`; MinIO run still to do)*
 - [ ] T044 [P] [US4] Integration tests for the engine against MinIO in `packages/core/tests/integration/engine.test.ts`: push, pull, conflict copy naming, edit beats delete, resume after interruption
 
 ### Implementation for User Story 4
 
-- [ ] T045 [P] [US4] Implement in-memory `StorageAdapter` and `LocalStore` fakes in `packages/core/src/testing/` for tests *(partial 2026-12-01: `MemoryLocalStore` done; in-memory StorageAdapter comes with the sync engine)*
-- [ ] T046 [P] [US4] Implement `decide(local, base, remote)` pure function in `packages/core/src/sync/decide.ts` (uses data-model.md `SyncBase.base_etag`, `SyncBase.base_hash`, `Note.dirty`; never timestamps)
-- [ ] T047 [P] [US4] Implement SigV4 signer with `@noble/hashes` in `packages/core/src/storage/sigv4.ts`
-- [ ] T048 [US4] Implement `S3StorageAdapter` per contracts/storage-adapter.md in `packages/core/src/storage/S3StorageAdapter.ts` (R2 endpoint, region `auto`, path-style; `If-Match`/`If-None-Match: *`; 412 → `PreconditionFailed`; HEAD-then-DELETE; `cf-copy-destination-if-none-match` with get+put fallback; error classes `AuthError`/`TransientError`; minimal ListObjectsV2 XML parser)
+- [X] T045 [P] [US4] Implement in-memory `StorageAdapter` and `LocalStore` fakes in `packages/core/src/testing/` for tests *(done 2026-12-01: `MemoryLocalStore` and `MemoryStorageAdapter`)*
+- [X] T046 [P] [US4] Implement `decide(local, base, remote)` pure function in `packages/core/src/sync/decide.ts` (uses data-model.md `SyncBase.base_etag`, `SyncBase.base_hash`, `Note.dirty`; never timestamps)
+- [X] T047 [P] [US4] Implement SigV4 signer with `@noble/hashes` in `packages/core/src/storage/sigv4.ts`
+- [X] T048 [US4] Implement `S3StorageAdapter` per contracts/storage-adapter.md in `packages/core/src/storage/S3StorageAdapter.ts` (R2 endpoint, region `auto`, path-style; `If-Match`/`If-None-Match: *`; 412 → `PreconditionFailed`; HEAD-then-DELETE; `cf-copy-destination-if-none-match` with get+put fallback; error classes `AuthError`/`TransientError`; minimal ListObjectsV2 XML parser)
 - [ ] T049 [US4] Implement planner and op queue in `packages/core/src/sync/planner.ts` and `packages/core/src/sync/queue.ts`: ordering (attachments before notes, copies before deletes), data-model.md `Op.precondition`, `Op.depends_on`, `Op.attempts`, `Op.last_error`, retry with backoff
 - [ ] T050 [US4] Implement `SyncEngine` per contracts/sync-engine.md in `packages/core/src/sync/engine.ts`: list → plan → enqueue → execute; base advanced only after confirmation in the same transaction that clears `dirty`; re-plan on `PreconditionFailed`; conflict copy `<title> (conflict iPhone YYYY-MM-DD HHmm).md` with data-model.md `Note.conflict_of`; coalesced concurrent calls; status events
 - [ ] T051 [US4] Implement credentials storage in `apps/mobile/src/platform/credentials.ts` with `expo-secure-store` (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`) for data-model.md `StorageTarget.access_key_id`, `StorageTarget.secret_access_key`; non-secret fields in SQLite (FR-040)

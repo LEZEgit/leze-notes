@@ -7,3 +7,7 @@ export * from './markdown/title';
 export * from './notes/listing';
 export * from './notes/NoteService';
 export type * from './local/LocalStore';
+export * from './storage/StorageAdapter';
+export * from './storage/sigv4';
+export * from './storage/S3StorageAdapter';
+export * from './sync/decide';
