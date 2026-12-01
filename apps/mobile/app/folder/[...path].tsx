@@ -8,6 +8,8 @@ import { useCallback } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bumpData, useLiveQuery, useServices } from '../../src/state/app';
+import { usePullToSync } from '../../src/state/sync';
+import { SyncStatusBadge } from '../../src/ui/SyncStatus';
 import { newFolder, showFolderActions } from '../../src/state/folderActions';
 import { showNoteActions } from '../../src/state/noteActions';
 import { longPressHaptic } from '../../src/ui/haptics';
@@ -33,6 +35,7 @@ export default function FolderScreen() {
   const { colors, type } = useTheme();
   const { notes, store } = useServices();
   const insets = useSafeAreaInsets();
+  const pull = usePullToSync();
 
   const data = useLiveQuery(
     async ({ store: s }) => {
@@ -94,6 +97,7 @@ export default function FolderScreen() {
       />
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
+        {...pull}
         data={data?.rows ?? []}
         keyExtractor={(r) => (r.kind === 'folder' ? `f:${r.path}` : `n:${r.note.id}`)}
         ItemSeparatorComponent={() => (
@@ -196,9 +200,12 @@ export default function FolderScreen() {
           label={folder ? 'New subfolder' : 'New folder'}
           onPress={() => void newFolder(notes, folder)}
         />
-        <Text style={[type.footnote, { color: colors.secondary }]}>
-          {data ? `${data.noteCount} ${data.noteCount === 1 ? 'Note' : 'Notes'}` : ''}
-        </Text>
+        <View style={{ alignItems: 'center', gap: 2 }}>
+          <Text style={[type.footnote, { color: colors.secondary }]}>
+            {data ? `${data.noteCount} ${data.noteCount === 1 ? 'Note' : 'Notes'}` : ''}
+          </Text>
+          <SyncStatusBadge compact />
+        </View>
         <HeaderButton icon="square.and.pencil" label="New note" onPress={() => void newNote()} />
       </View>
     </View>

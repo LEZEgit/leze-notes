@@ -1,6 +1,6 @@
 /**
  * Root layout (T018): native stack, database open + migrate on start, theme.
- * Placeholders: app lock gate (T072) and sync lifecycle (T053) hook in here later.
+ * Sync lifecycle (T053) runs in SyncProvider. Placeholder: app lock gate (T072).
  */
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppProvider } from '../src/state/app';
+import { SyncProvider } from '../src/state/sync';
 import { useTheme } from '../src/ui/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -51,32 +52,35 @@ export default function RootLayout() {
             ) : null
           }
         >
-          <Stack
-            screenOptions={{
-              headerTintColor: colors.tint,
-              headerLargeTitleShadowVisible: false,
-              headerShadowVisible: false,
-              headerBackButtonDisplayMode: 'minimal',
-              headerTitleStyle: { color: colors.text },
-              headerLargeTitleStyle: { color: colors.text },
-              contentStyle: { backgroundColor: colors.bg },
-            }}
-          >
-            <Stack.Screen name="index" options={{ title: 'Notes', headerLargeTitle: true }} />
-            <Stack.Screen name="folder/[...path]" options={{ headerLargeTitle: true }} />
-            <Stack.Screen
-              name="note/[id]"
-              options={{ title: '', contentStyle: { backgroundColor: colors.editorBg } }}
-            />
-            <Stack.Screen
-              name="search"
-              options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
-            />
-            <Stack.Screen name="trash" options={{ title: 'Recently Deleted' }} />
-            <Stack.Screen name="move" options={{ title: 'Move to…', presentation: 'modal' }} />
-            <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
-            <Stack.Screen name="settings/journal" options={{ title: 'Journal Folder' }} />
-          </Stack>
+          <SyncProvider>
+            <Stack
+              screenOptions={{
+                headerTintColor: colors.tint,
+                headerLargeTitleShadowVisible: false,
+                headerShadowVisible: false,
+                headerBackButtonDisplayMode: 'minimal',
+                headerTitleStyle: { color: colors.text },
+                headerLargeTitleStyle: { color: colors.text },
+                contentStyle: { backgroundColor: colors.bg },
+              }}
+            >
+              <Stack.Screen name="index" options={{ title: 'Notes', headerLargeTitle: true }} />
+              <Stack.Screen name="folder/[...path]" options={{ headerLargeTitle: true }} />
+              <Stack.Screen
+                name="note/[id]"
+                options={{ title: '', contentStyle: { backgroundColor: colors.editorBg } }}
+              />
+              <Stack.Screen
+                name="search"
+                options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
+              />
+              <Stack.Screen name="trash" options={{ title: 'Recently Deleted' }} />
+              <Stack.Screen name="move" options={{ title: 'Move to…', presentation: 'modal' }} />
+              <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
+              <Stack.Screen name="settings/journal" options={{ title: 'Journal Folder' }} />
+              <Stack.Screen name="settings/storage" options={{ title: 'Storage' }} />
+            </Stack>
+          </SyncProvider>
         </AppProvider>
       </ThemeProvider>
     </GestureHandlerRootView>

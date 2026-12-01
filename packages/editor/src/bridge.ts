@@ -5,7 +5,7 @@
  * app can ignore stale messages, and flushes immediately when it loses focus or the page is hidden
  * (FR-003: never lose a word).
  */
-import { EditorSelection } from '@codemirror/state';
+import { EditorSelection, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { createEditor, type EditorHandle } from './editor';
 import { showMatches } from './find';
@@ -23,7 +23,8 @@ export interface BridgeHost {
 
 /** Posts to React Native's WebView, or logs to the console in a desktop browser (dev page). */
 export function defaultHost(): BridgeHost {
-  const rn = (globalThis as { ReactNativeWebView?: { postMessage(s: string): void } }).ReactNativeWebView;
+  const rn = (globalThis as { ReactNativeWebView?: { postMessage(s: string): void } })
+    .ReactNativeWebView;
   return {
     post: (msg) => {
       if (rn) rn.postMessage(JSON.stringify(msg));
@@ -39,6 +40,7 @@ export class EditorBridge {
   private lastSentSeq = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private baseDir = '';
+  private applyingRemote = false;
 
   constructor(
     parent: HTMLElement,
@@ -60,7 +62,13 @@ export class EditorBridge {
     // The app shrinks the WebView when the keyboard opens: bring the cursor back into view.
     const keepCursorVisible = () => {
       const v = this.editor.view;
-      if (v.hasFocus) v.dispatch({ effects: EditorView.scrollIntoView(v.state.selection.main.head, { y: 'nearest', yMargin: 40 }) });
+      if (v.hasFocus)
+        v.dispatch({
+          effects: EditorView.scrollIntoView(v.state.selection.main.head, {
+            y: 'nearest',
+            yMargin: 40,
+          }),
+        });
     };
     window.addEventListener('resize', keepCursorVisible);
     window.visualViewport?.addEventListener('resize', keepCursorVisible);
@@ -136,11 +144,40 @@ export class EditorBridge {
       case 'requestFlush':
         this.flush(true);
         break;
+      case 'replace': {
+        if (msg.noteId !== this.noteId || this.seq > this.lastSentSeq) break;
+        const cur = view.state.doc.toString();
+        if (cur === msg.text) break;
+        // Change only the differing middle, so the cursor maps through it naturally.
+        let start = 0;
+        const max = Math.min(cur.length, msg.text.length);
+        while (start < max && cur.charCodeAt(start) === msg.text.charCodeAt(start)) start++;
+        let end = 0;
+        while (
+          end < max - start &&
+          cur.charCodeAt(cur.length - 1 - end) === msg.text.charCodeAt(msg.text.length - 1 - end)
+        )
+          end++;
+        this.applyingRemote = true;
+        try {
+          view.dispatch({
+            changes: {
+              from: start,
+              to: cur.length - end,
+              insert: msg.text.slice(start, msg.text.length - end),
+            },
+            annotations: Transaction.addToHistory.of(false),
+          });
+        } finally {
+          this.applyingRemote = false;
+        }
+        break;
+      }
     }
   }
 
   private onDocChanged(): void {
-    if (this.noteId === null) return;
+    if (this.noteId === null || this.applyingRemote) return;
     this.seq++;
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => this.send('changed'), CHANGE_DEBOUNCE_MS);
@@ -160,7 +197,12 @@ export class EditorBridge {
     if (this.noteId === null) return;
     this.timer = null;
     this.lastSentSeq = this.seq;
-    this.host.post({ type, noteId: this.noteId, seq: this.seq, text: this.editor.view.state.doc.toString() });
+    this.host.post({
+      type,
+      noteId: this.noteId,
+      seq: this.seq,
+      text: this.editor.view.state.doc.toString(),
+    });
   }
 
   private onSelection(view: EditorView): void {

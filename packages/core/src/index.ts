@@ -14,3 +14,4 @@ export * from './sync/decide';
 export * from './sync/engine';
 export { MemoryLocalStore } from './testing/MemoryLocalStore';
 export { MemoryStorageAdapter } from './testing/MemoryStorageAdapter';
+export * from './model/utf8';

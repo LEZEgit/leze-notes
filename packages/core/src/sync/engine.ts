@@ -19,10 +19,26 @@ import type { LocalStore, LocalStoreTx } from '../local/LocalStore';
 import { uniqueTitle, sanitizeTitle } from '../markdown/title';
 import { isDailyPath } from '../model/daily';
 import { localParts, stampMinutes } from '../model/dates';
-import { baseName, isNotePath, normalizePath, notePath, parentPath, splitPath, titleFromPath } from '../model/paths';
+import {
+  baseName,
+  isNotePath,
+  normalizePath,
+  notePath,
+  parentPath,
+  splitPath,
+  titleFromPath,
+} from '../model/paths';
 import type { Note, SyncStatus } from '../model/types';
 import { sha256Hex } from '../storage/sigv4';
-import { AuthError, NotFound, PreconditionFailed, TransientError, type RemoteEntry, type StorageAdapter } from '../storage/StorageAdapter';
+import { decodeUtf8, encodeUtf8 } from '../model/utf8'; // a leading BOM is dropped and never written back
+import {
+  AuthError,
+  NotFound,
+  PreconditionFailed,
+  TransientError,
+  type RemoteEntry,
+  type StorageAdapter,
+} from '../storage/StorageAdapter';
 import { decide, type Action } from './decide';
 
 export type SyncReason = 'launch' | 'foreground' | 'edit' | 'poll' | 'manual' | 'background';
@@ -44,8 +60,6 @@ export interface SyncEngineOptions {
 }
 
 const MARKER = '.keep';
-const enc = new TextEncoder();
-const dec = new TextDecoder('utf-8'); // strips a leading BOM, which LEZE never writes back
 
 /** Which bucket keys the engine handles (contracts/bucket-layout.md rules 6–7). */
 export function classifyKey(path: string): 'note' | 'marker' | 'ignore' {
@@ -112,12 +126,16 @@ export class SyncEngine {
       }
       const at = this.now().getTime();
       await this.store.updateSettings({ lastSyncAt: at, lastSyncError: result.errors[0] ?? null });
-      this.setStatus(result.errors.length ? { state: 'error', reason: result.errors[0]! } : { state: 'synced' });
+      this.setStatus(
+        result.errors.length ? { state: 'error', reason: result.errors[0]! } : { state: 'synced' },
+      );
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       result.errors.push(msg);
       await this.store.updateSettings({ lastSyncError: msg }).catch(() => undefined);
-      this.setStatus(e instanceof TransientError ? { state: 'offline' } : { state: 'error', reason: msg });
+      this.setStatus(
+        e instanceof TransientError ? { state: 'offline' } : { state: 'error', reason: msg },
+      );
     }
     return result;
   }
@@ -133,7 +151,9 @@ export class SyncEngine {
 
     const locals = new Map<string, Note>();
     for (const n of await this.store.listAllNotes()) locals.set(n.path, n);
-    const bases = new Map((await this.store.listBases()).filter((b) => b.kind === 'note').map((b) => [b.path, b]));
+    const bases = new Map(
+      (await this.store.listBases()).filter((b) => b.kind === 'note').map((b) => [b.path, b]),
+    );
 
     const paths = new Set([...locals.keys(), ...remoteNotes.keys(), ...bases.keys()]);
     for (const path of [...paths].sort()) {
@@ -165,13 +185,15 @@ export class SyncEngine {
       case 'pushNew': {
         const note = await this.store.getNoteByPath(path);
         if (!note || note.deletedAt !== null) return;
-        const body = enc.encode(note.body);
+        const body = encodeUtf8(note.body);
         let version: string;
         try {
           version = await this.remote.put(
             path,
             body,
-            action.kind === 'push' ? { kind: 'ifMatch', version: action.ifMatch } : { kind: 'ifAbsent' },
+            action.kind === 'push'
+              ? { kind: 'ifMatch', version: action.ifMatch }
+              : { kind: 'ifAbsent' },
             'text/markdown; charset=utf-8',
           );
         } catch (e) {
@@ -186,7 +208,13 @@ export class SyncEngine {
           const cur = await tx.getNoteByPath(path);
           // Only clear `dirty` if nothing was typed while the upload was in flight.
           if (cur && cur.body === note.body) await tx.setDirty(cur.id, false);
-          await tx.putBase({ path, kind: 'note', baseEtag: version, baseHash: sha256Hex(body), syncedAt: this.now().getTime() });
+          await tx.putBase({
+            path,
+            kind: 'note',
+            baseEtag: version,
+            baseHash: sha256Hex(body),
+            syncedAt: this.now().getTime(),
+          });
         });
         result.pushed++;
         return;
@@ -200,7 +228,7 @@ export class SyncEngine {
           if (e instanceof NotFound) return; // deleted since listing; next run handles it
           throw e;
         }
-        const text = dec.decode(got.body);
+        const text = decodeUtf8(got.body);
         const applied = await this.store.transaction(async (tx) => {
           const cur = await tx.getNoteByPath(path);
           if (cur && cur.dirty && cur.deletedAt === null) return false; // typed meanwhile → conflict
@@ -223,7 +251,13 @@ export class SyncEngine {
               dirty: false,
             });
           }
-          await tx.putBase({ path, kind: 'note', baseEtag: got.version, baseHash: sha256Hex(got.body), syncedAt: ms });
+          await tx.putBase({
+            path,
+            kind: 'note',
+            baseEtag: got.version,
+            baseHash: sha256Hex(got.body),
+            syncedAt: ms,
+          });
           return true;
         });
         if (applied) result.pulled++;
@@ -284,13 +318,17 @@ export class SyncEngine {
         await tx.deleteBase(path);
         return null;
       }
-      const text = dec.decode(got.body);
+      const text = decodeUtf8(got.body);
       let made: string | null = null;
       if (cur && cur.body !== text) {
         const folder = parentPath(path);
         const stamp = stampMinutes(localParts(this.now(), this.timeZone));
-        const wanted = sanitizeTitle(`${titleFromPath(path)} (conflict ${this.deviceName} ${stamp})`);
-        const taken = (await tx.listAllNotes()).filter((n) => n.folderPath === folder).map((n) => n.title);
+        const wanted = sanitizeTitle(
+          `${titleFromPath(path)} (conflict ${this.deviceName} ${stamp})`,
+        );
+        const taken = (await tx.listAllNotes())
+          .filter((n) => n.folderPath === folder)
+          .map((n) => n.title);
         made = notePath(folder, uniqueTitle(wanted, taken));
         await tx.insertNote({
           path: made,
@@ -306,9 +344,22 @@ export class SyncEngine {
         await tx.updateNoteBody(cur.id, text, ms, { dirty: false });
         if (cur.deletedAt !== null) await tx.setDeleted(cur.id, null);
       } else {
-        await tx.insertNote({ path, body: text, createdAt: ms, modifiedAt: ms, isDaily: false, dirty: false });
+        await tx.insertNote({
+          path,
+          body: text,
+          createdAt: ms,
+          modifiedAt: ms,
+          isDaily: false,
+          dirty: false,
+        });
       }
-      await tx.putBase({ path, kind: 'note', baseEtag: got.version, baseHash: sha256Hex(got.body), syncedAt: ms });
+      await tx.putBase({
+        path,
+        kind: 'note',
+        baseEtag: got.version,
+        baseHash: sha256Hex(got.body),
+        syncedAt: ms,
+      });
       return made;
     });
     if (copyPath) result.conflicts.push(copyPath);
@@ -317,7 +368,9 @@ export class SyncEngine {
 
   /** Renames a note to a free name in its folder (used to keep trashed unsynced text). */
   private async moveAside(tx: LocalStoreTx, note: Note): Promise<void> {
-    const taken = (await tx.listAllNotes()).filter((n) => n.folderPath === note.folderPath).map((n) => n.title);
+    const taken = (await tx.listAllNotes())
+      .filter((n) => n.folderPath === note.folderPath)
+      .map((n) => n.title);
     await tx.moveNote(note.id, notePath(note.folderPath, uniqueTitle(note.title, taken)), false);
   }
 
@@ -331,7 +384,10 @@ export class SyncEngine {
   }
 
   /** Writes `.keep` for empty folders the user created, so they exist in the bucket too. */
-  private async pushMarkers(remoteNotes: Map<string, RemoteEntry>, listing: RemoteEntry[]): Promise<void> {
+  private async pushMarkers(
+    remoteNotes: Map<string, RemoteEntry>,
+    listing: RemoteEntry[],
+  ): Promise<void> {
     const remoteKeys = new Set(listing.map((e) => normalizePath(e.path)));
     const prefixes = new Set<string>();
     for (const p of remoteNotes.keys()) {
@@ -348,7 +404,12 @@ export class SyncEngine {
       const key = `${f.path}/${MARKER}`;
       if (remoteKeys.has(key)) continue;
       try {
-        await this.remote.put(key, new Uint8Array(), { kind: 'ifAbsent' }, 'application/octet-stream');
+        await this.remote.put(
+          key,
+          new Uint8Array(),
+          { kind: 'ifAbsent' },
+          'application/octet-stream',
+        );
       } catch (e) {
         if (!(e instanceof PreconditionFailed)) throw e;
       }
