@@ -11,3 +11,4 @@ android/
 npm-debug.log*
 .DS_Store
 apps/mobile/assets/editor/editor.html
+apps/mobile/assets/editor/editorHtml.generated.ts
