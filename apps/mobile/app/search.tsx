@@ -9,7 +9,7 @@ import { useServices } from '../src/state/app';
 import { openNote } from '../src/state/routes';
 import { EmptyState, Separator } from '../src/ui/components';
 import { Icon } from '../src/ui/Icon';
-import { spacing, useTheme } from '../src/ui/theme';
+import { spacing, useTheme, iconSize } from '../src/ui/theme';
 
 export default function SearchScreen() {
   const { colors, type } = useTheme();
@@ -20,7 +20,10 @@ export default function SearchScreen() {
   useEffect(() => {
     let alive = true;
     const t = setTimeout(() => {
-      void searchNotes(db, q).then((h) => alive && setHits(h), () => alive && setHits([]));
+      void searchNotes(db, q).then(
+        (h) => alive && setHits(h),
+        () => alive && setHits([]),
+      );
     }, 120);
     return () => {
       alive = false;
@@ -30,20 +33,23 @@ export default function SearchScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={[styles.field, { backgroundColor: colors.chip }]}>
-        <Icon name="magnifyingglass" size={16} color={colors.secondary} />
-        <TextInput
-          autoFocus
-          value={q}
-          onChangeText={setQ}
-          placeholder="Search notes"
-          placeholderTextColor={colors.secondary}
-          clearButtonMode="while-editing"
-          returnKeyType="search"
-          style={[type.body, styles.input, { color: colors.text }]}
-        />
-      </View>
       <FlatList
+        contentInsetAdjustmentBehavior="automatic"
+        ListHeaderComponent={
+          <View style={[styles.field, { backgroundColor: colors.chip }]}>
+            <Icon name="magnifyingglass" size={iconSize.search} color={colors.secondary} />
+            <TextInput
+              autoFocus
+              value={q}
+              onChangeText={setQ}
+              placeholder="Search notes"
+              placeholderTextColor={colors.secondary}
+              clearButtonMode="while-editing"
+              returnKeyType="search"
+              style={[type.body, styles.input, { color: colors.text }]}
+            />
+          </View>
+        }
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         data={hits}
@@ -59,20 +65,31 @@ export default function SearchScreen() {
               router.back();
               openNote(item.id);
             }}
-            style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.pressed : colors.surface }]}
+            style={({ pressed }) => [
+              styles.row,
+              { backgroundColor: pressed ? colors.pressed : colors.surface },
+            ]}
           >
             <Text numberOfLines={1} style={[type.headline, { color: colors.text }]}>
               {item.title}
             </Text>
-            <Text numberOfLines={2} style={[type.subhead, { color: colors.secondary, marginTop: 2 }]}>
+            <Text
+              numberOfLines={2}
+              style={[type.subhead, { color: colors.secondary, marginTop: 2 }]}
+            >
               {renderSnippet(item.snippet, colors.text)}
             </Text>
-            <Text numberOfLines={1} style={[type.caption, { color: colors.tertiary, marginTop: 2 }]}>
+            <Text
+              numberOfLines={1}
+              style={[type.caption, { color: colors.tertiary, marginTop: 2 }]}
+            >
               {item.path}
             </Text>
           </Pressable>
         )}
-        ListEmptyComponent={q.trim() ? <EmptyState icon="magnifyingglass" title="No Results" /> : undefined}
+        ListEmptyComponent={
+          q.trim() ? <EmptyState icon="magnifyingglass" title="No Results" /> : undefined
+        }
       />
     </View>
   );

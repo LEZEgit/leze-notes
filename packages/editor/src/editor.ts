@@ -36,8 +36,9 @@ export function baseExtensions(): Extension[] {
     markdown({ base: markdownLanguage, addKeymap: true }),
     keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
     livePreview,
-    // Keep the cursor clear of the app's formatting bar that sits above the keyboard.
-    EditorView.scrollMargins.of(() => ({ top: 16, bottom: 72 })),
+    // A little breathing room between the cursor and the bottom edge (the app ends the WebView
+    // above the keyboard and its formatting bar).
+    EditorView.scrollMargins.of(() => ({ top: 16, bottom: 40 })),
     EditorView.contentAttributes.of({
       autocapitalize: 'sentences',
       autocorrect: 'on',

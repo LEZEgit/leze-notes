@@ -160,8 +160,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       automaticallyAdjustContentInsets={false}
       contentInsetAdjustmentBehavior="never"
       dataDetectorTypes="none"
-      bounces
-      scrollEnabled
+      // CodeMirror scrolls its own content; letting the WebView's outer scroll view move too makes
+      // iOS shift the page under the keyboard and hide the cursor.
+      bounces={false}
+      scrollEnabled={false}
       textInteractionEnabled
       webviewDebuggingEnabled={__DEV__}
       onContentProcessDidTerminate={() => {

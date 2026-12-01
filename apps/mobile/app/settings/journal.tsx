@@ -4,7 +4,7 @@
 import { isValidPath, normalizePath } from '@leze/core';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { bumpData, useServices } from '../../src/state/app';
 import { Section } from '../../src/ui/components';
 import { spacing, useTheme } from '../../src/ui/theme';
@@ -29,7 +29,11 @@ export default function JournalFolderScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      style={{ flex: 1, backgroundColor: colors.bg }}
+    >
       <Stack.Screen
         options={{
           headerRight: () => (
@@ -58,7 +62,7 @@ export default function JournalFolderScreen() {
           ? `Daily notes go to ${normalized || 'Journal'}/YYYY/YYYY-MM-DD.md. Use / for a nested folder. Existing daily notes are not moved.`
           : 'Folder names cannot contain \\ : * ? " < > | or end with a dot or space.'}
       </Text>
-    </View>
+    </ScrollView>
   );
 }
 

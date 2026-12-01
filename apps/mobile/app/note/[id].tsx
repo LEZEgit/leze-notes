@@ -4,11 +4,17 @@
  */
 import { joinPath, normalizePath, type Note } from '@leze/core';
 import type { FormatOp } from '@leze/editor/src/protocol';
-import { router, Stack, useLocalSearchParams, useNavigation, type NativeStackNavigationProp } from 'expo-router';
+import {
+  router,
+  Stack,
+  useLocalSearchParams,
+  useNavigation,
+  type NativeStackNavigationProp,
+} from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MarkdownEditor, type MarkdownEditorHandle } from '../../src/editor/MarkdownEditor';
-import { FormatToolbar } from '../../src/editor/FormatToolbar';
+import { FORMAT_BAR_HEIGHT, FormatToolbar } from '../../src/editor/FormatToolbar';
 import { bumpData, useServices } from '../../src/state/app';
 import { showNoteActions } from '../../src/state/noteActions';
 import { openNote } from '../../src/state/routes';
@@ -104,7 +110,9 @@ export default function NoteScreen() {
         return;
       }
       if (!note) return;
-      const target = normalizePath(joinPath(note.folderPath, decodeURIComponent(href.split('#')[0] ?? '')));
+      const target = normalizePath(
+        joinPath(note.folderPath, decodeURIComponent(href.split('#')[0] ?? '')),
+      );
       const candidates = [target, target.endsWith('.md') ? target : `${target}.md`];
       for (const p of candidates) {
         const n = await store.getNoteByPath(resolveDots(p));
@@ -121,7 +129,10 @@ export default function NoteScreen() {
   const showMenu = useCallback(() => {
     showNoteActions(notes, { id: noteId, title, pinned }, { onDeleted: () => router.back() });
     // Refresh pin state after the sheet closes.
-    setTimeout(() => void store.getNote(noteId).then((n) => n && (setPinned(n.pinned), setTitle(n.title))), 800);
+    setTimeout(
+      () => void store.getNote(noteId).then((n) => n && (setPinned(n.pinned), setTitle(n.title))),
+      800,
+    );
   }, [notes, noteId, title, pinned, store]);
 
   return (
@@ -136,7 +147,11 @@ export default function NoteScreen() {
           headerStyle: { backgroundColor: colors.editorBg },
           headerRight: () =>
             keyboard > 0 ? (
-              <Pressable accessibilityRole="button" hitSlop={10} onPress={() => editor.current?.blur()}>
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={10}
+                onPress={() => editor.current?.blur()}
+              >
                 <Text style={[type.headline, { color: colors.tint }]}>Done</Text>
               </Pressable>
             ) : (
@@ -144,20 +159,28 @@ export default function NoteScreen() {
             ),
         }}
       />
-      {note ? (
-        <MarkdownEditor
-          ref={editor}
-          noteId={note.id}
-          text={note.body}
-          autoFocus={isNew || note.body === ''}
-          onText={onText}
-          onSelection={setFormats}
-          onOpenLink={(h) => void onOpenLink(h)}
-        />
-      ) : null}
+      {/* The WebView ends above the keyboard and the formatting bar, so the editor's own
+          scroll-into-view keeps the cursor visible (it can't see views drawn over it). */}
+      <View style={{ flex: 1, paddingBottom: keyboard > 0 ? keyboard + FORMAT_BAR_HEIGHT : 0 }}>
+        {note ? (
+          <MarkdownEditor
+            ref={editor}
+            noteId={note.id}
+            text={note.body}
+            autoFocus={isNew || note.body === ''}
+            onText={onText}
+            onSelection={setFormats}
+            onOpenLink={(h) => void onOpenLink(h)}
+          />
+        ) : null}
+      </View>
       {keyboard > 0 ? (
         <View style={[styles.toolbar, { bottom: keyboard }]}>
-          <FormatToolbar active={formats} onFormat={(op) => editor.current?.format(op)} onDone={() => editor.current?.blur()} />
+          <FormatToolbar
+            active={formats}
+            onFormat={(op) => editor.current?.format(op)}
+            onDone={() => editor.current?.blur()}
+          />
         </View>
       ) : null}
     </View>

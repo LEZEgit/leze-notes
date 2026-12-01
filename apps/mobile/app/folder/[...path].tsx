@@ -8,12 +8,14 @@ import { useCallback } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bumpData, useLiveQuery, useServices } from '../../src/state/app';
+import { showFolderActions } from '../../src/state/folderActions';
 import { showNoteActions } from '../../src/state/noteActions';
+import { longPressHaptic } from '../../src/ui/haptics';
 import { folderFromParam, folderHref, openNote } from '../../src/state/routes';
 import { EmptyState, formatListDate, HeaderButton, Separator } from '../../src/ui/components';
 import { Icon } from '../../src/ui/Icon';
 import { showActions, showError } from '../../src/ui/prompt';
-import { spacing, useTheme } from '../../src/ui/theme';
+import { spacing, useTheme, iconSize } from '../../src/ui/theme';
 
 type Row = { kind: 'folder'; path: string; name: string; count: number } | { kind: 'note'; note: NoteSummary };
 
@@ -96,25 +98,30 @@ export default function FolderScreen() {
           item.kind === 'folder' ? (
             <Pressable
               onPress={() => router.push(folderHref(item.path))}
+              onLongPress={() => showFolderActions(notes, { path: item.path, name: item.name, totalCount: item.count })}
+              delayLongPress={350}
               style={({ pressed }) => [styles.folderRow, { backgroundColor: pressed ? colors.pressed : colors.surface }]}
             >
-              <Icon name="folder" size={22} color={colors.folder} />
+              <Icon name="folder" size={iconSize.row} color={colors.folder} />
               <Text numberOfLines={1} style={[type.body, { color: colors.text, flex: 1, marginLeft: spacing.md }]}>
                 {item.name}
               </Text>
               <Text style={[type.body, { color: colors.secondary, marginRight: spacing.sm }]}>{item.count}</Text>
-              <Icon name="chevron.right" size={13} color={colors.tertiary} weight="semibold" />
+              <Icon name="chevron.right" size={iconSize.chevron} color={colors.tertiary} weight="semibold" />
             </Pressable>
           ) : (
             <Pressable
               accessibilityRole="button"
               onPress={() => openNote(item.note.id)}
-              onLongPress={() => showNoteActions(notes, item.note)}
+              onLongPress={() => {
+                longPressHaptic();
+                showNoteActions(notes, item.note);
+              }}
               delayLongPress={350}
               style={({ pressed }) => [styles.noteRow, { backgroundColor: pressed ? colors.pressed : colors.surface }]}
             >
               <View style={styles.titleLine}>
-                {item.note.pinned ? <Icon name="pin.fill" size={12} color={colors.tint} /> : null}
+                {item.note.pinned ? <Icon name="pin.fill" size={iconSize.small} color={colors.tint} /> : null}
                 <Text
                   numberOfLines={1}
                   style={[type.headline, { color: colors.text, flex: 1, marginLeft: item.note.pinned ? 6 : 0 }]}

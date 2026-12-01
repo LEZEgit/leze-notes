@@ -6,7 +6,7 @@
  * (FR-003: never lose a word).
  */
 import { EditorSelection } from '@codemirror/state';
-import type { EditorView } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import { createEditor, type EditorHandle } from './editor';
 import { activeFormats, formatSpec } from './format';
 import {
@@ -56,6 +56,13 @@ export class EditorBridge {
       if (document.visibilityState === 'hidden') this.flush();
     });
     window.addEventListener('pagehide', () => this.flush());
+    // The app shrinks the WebView when the keyboard opens: bring the cursor back into view.
+    const keepCursorVisible = () => {
+      const v = this.editor.view;
+      if (v.hasFocus) v.dispatch({ effects: EditorView.scrollIntoView(v.state.selection.main.head, { y: 'nearest', yMargin: 40 }) });
+    };
+    window.addEventListener('resize', keepCursorVisible);
+    window.visualViewport?.addEventListener('resize', keepCursorVisible);
     dom.addEventListener('paste', (e: ClipboardEvent) => {
       const items = Array.from(e.clipboardData?.items ?? []);
       const hasText = items.some((i) => i.type === 'text/plain');

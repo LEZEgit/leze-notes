@@ -97,6 +97,7 @@ export class NoteService {
       if (collisionKey(title) !== collisionKey(note.title)) {
         await this.assertNoteNameFree(tx, note.folderPath, title, id);
       }
+      await this.vacate(tx, note.folderPath, title, id);
       const path = notePath(note.folderPath, title);
       await tx.moveNote(id, path, await this.isDaily(tx, path));
       return this.mustGet(tx, id);
@@ -280,16 +281,38 @@ export class NoteService {
     return n;
   }
 
-  /** Titles of every note (active or trashed) in a folder, except `exceptId`. */
+  /**
+   * Titles of active notes in a folder, except `exceptId`. Notes in Recently Deleted do not
+   * reserve their names (see `freeTitle`).
+   */
   private async takenTitles(tx: LocalStoreTx, folder: string, exceptId?: number): Promise<string[]> {
     const f = normalizePath(folder);
     return (await tx.listAllNotes())
-      .filter((n) => n.folderPath === f && n.id !== exceptId)
+      .filter((n) => n.folderPath === f && n.id !== exceptId && n.deletedAt === null)
       .map((n) => titleFromPath(n.path));
   }
 
+  /**
+   * Picks a title not used by an active note, then moves any trashed note holding that name out of
+   * the way (it stays in Recently Deleted as `Title 2`), so the path is free for the caller.
+   */
   private async freeTitle(tx: LocalStoreTx, folder: string, title: string, exceptId?: number) {
-    return uniqueTitle(title, await this.takenTitles(tx, folder, exceptId));
+    const chosen = uniqueTitle(title, await this.takenTitles(tx, folder, exceptId));
+    await this.vacate(tx, folder, chosen, exceptId);
+    return chosen;
+  }
+
+  private async vacate(tx: LocalStoreTx, folder: string, title: string, exceptId?: number) {
+    const f = normalizePath(folder);
+    const key = collisionKey(title);
+    const inFolder = (await tx.listAllNotes()).filter((n) => n.folderPath === f && n.id !== exceptId);
+    for (const n of inFolder) {
+      if (n.deletedAt === null || collisionKey(n.title) !== key) continue;
+      const taken = [title, ...inFolder.filter((o) => o.id !== n.id).map((o) => o.title)];
+      const aside = uniqueTitle(n.title, taken);
+      await tx.moveNote(n.id, notePath(f, aside), false);
+      inFolder.forEach((o) => o.id === n.id && (o.title = aside));
+    }
   }
 
   private async assertNoteNameFree(tx: LocalStoreTx, folder: string, title: string, exceptId?: number) {

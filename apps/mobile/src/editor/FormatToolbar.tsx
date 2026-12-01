@@ -6,7 +6,10 @@ import type { SFSymbol } from 'expo-symbols';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Icon } from '../ui/Icon';
 import { tap } from '../ui/haptics';
-import { useTheme } from '../ui/theme';
+import { useTheme, iconSize } from '../ui/theme';
+
+/** Height of the bar; the editor screen shrinks the WebView by this much above the keyboard. */
+export const FORMAT_BAR_HEIGHT = 50;
 
 const BUTTONS: { op: FormatOp; icon: SFSymbol; label: string }[] = [
   { op: 'checkbox', icon: 'checklist', label: 'Checklist' },
@@ -48,7 +51,7 @@ export function FormatToolbar({
                 (pressed || on) && { backgroundColor: colors.chip },
               ]}
             >
-              <Icon name={b.icon} size={19} color={on ? colors.tint : colors.text} />
+              <Icon name={b.icon} size={iconSize.toolbar} color={on ? colors.tint : colors.text} />
             </Pressable>
           );
         })}
@@ -59,7 +62,7 @@ export function FormatToolbar({
         onPress={onDone}
         style={({ pressed }) => [styles.btn, pressed && { backgroundColor: colors.chip }]}
       >
-        <Icon name="keyboard.chevron.compact.down" size={20} color={colors.secondary} />
+        <Icon name="keyboard.chevron.compact.down" size={iconSize.toolbar} color={colors.secondary} />
       </Pressable>
     </View>
   );
@@ -69,13 +72,13 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 46,
+    height: FORMAT_BAR_HEIGHT,
     paddingHorizontal: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   btn: {
-    width: 44,
-    height: 38,
+    width: 46,
+    height: 42,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',

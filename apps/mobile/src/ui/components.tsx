@@ -3,7 +3,7 @@ import type { SFSymbol } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon } from './Icon';
-import { spacing, useTheme } from './theme';
+import { iconSize, spacing, useTheme } from './theme';
 
 export function HeaderButton({
   icon,
@@ -23,7 +23,7 @@ export function HeaderButton({
       onPress={onPress}
       style={({ pressed }) => [styles.headerBtn, pressed && { opacity: 0.5 }]}
     >
-      <Icon name={icon} size={22} color={colors.tint} />
+      <Icon name={icon} size={iconSize.header} color={colors.tint} />
     </Pressable>
   );
 }
@@ -32,7 +32,7 @@ export function EmptyState({ icon, title, message }: { icon: SFSymbol; title: st
   const { colors, type } = useTheme();
   return (
     <View style={styles.empty}>
-      <Icon name={icon} size={44} color={colors.tertiary} />
+      <Icon name={icon} size={52} color={colors.tertiary} />
       <Text style={[type.headline, { color: colors.secondary, marginTop: spacing.md }]}>{title}</Text>
       {message ? (
         <Text style={[type.subhead, { color: colors.tertiary, marginTop: spacing.xs, textAlign: 'center' }]}>

@@ -9,7 +9,7 @@ import { Separator } from '../src/ui/components';
 import { success } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
 import { showError } from '../src/ui/prompt';
-import { spacing, useTheme } from '../src/ui/theme';
+import { spacing, useTheme, iconSize } from '../src/ui/theme';
 
 export default function MoveScreen() {
   const params = useLocalSearchParams<{ note?: string; folder?: string }>();
@@ -56,6 +56,8 @@ export default function MoveScreen() {
         }}
       />
       <FlatList
+        // The modal header floats over the content on iOS; this insets the list below it.
+        contentInsetAdjustmentBehavior="automatic"
         data={options}
         keyExtractor={(o) => o.path || '~'}
         ItemSeparatorComponent={() => (
@@ -74,7 +76,7 @@ export default function MoveScreen() {
                 { paddingLeft: spacing.lg + item.depth * 18, backgroundColor: pressed ? colors.pressed : colors.surface },
               ]}
             >
-              <Icon name={item.path === '' ? 'tray' : 'folder'} size={22} color={here ? colors.tertiary : colors.folder} />
+              <Icon name={item.path === '' ? 'tray' : 'folder'} size={iconSize.row} color={here ? colors.tertiary : colors.folder} />
               <Text numberOfLines={1} style={[type.body, { color: here ? colors.tertiary : colors.text, marginLeft: spacing.md, flex: 1 }]}>
                 {item.name}
               </Text>
