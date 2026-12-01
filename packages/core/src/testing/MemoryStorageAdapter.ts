@@ -63,7 +63,7 @@ export class MemoryStorageAdapter implements StorageAdapter {
     const o = this.objects.get(path);
     return o ? { path, version: o.version, size: o.body.length } : null;
   }
-  async put(path: string, body: Uint8Array, cond: Precondition) {
+  async put(path: string, body: Uint8Array, cond: Precondition, _contentType?: string) {
     this.check();
     this.assert(path, cond);
     const version = this.nextVersion();
