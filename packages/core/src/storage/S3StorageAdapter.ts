@@ -2,6 +2,7 @@
  * StorageAdapter for S3-compatible storage, configured for Cloudflare R2 (T048).
  * Path-style addressing, SigV4 on plain `fetch` (works in React Native and Node).
  */
+import { encodeUtf8 } from '../model/utf8';
 import {
   AuthError,
   NotFound,
@@ -35,7 +36,39 @@ export interface S3Config {
   now?: () => Date;
 }
 
-export const r2Endpoint = (accountId: string) => `https://${accountId.trim()}.r2.cloudflarestorage.com`;
+export const r2Endpoint = (accountId: string) =>
+  `https://${accountId.trim()}.r2.cloudflarestorage.com`;
+
+export interface R2Account {
+  accountId: string;
+  endpoint: string;
+  /** Present when a pasted URL ended in a bucket name. */
+  bucket?: string;
+}
+
+/**
+ * Reads what a person pastes into the "Account ID" field: the 32-character account ID, or the
+ * S3 API URL Cloudflare shows on the bucket page (`https://<id>.r2.cloudflarestorage.com/<bucket>`,
+ * including jurisdiction hosts like `<id>.eu.r2.cloudflarestorage.com`). Returns null otherwise.
+ */
+export function parseR2Account(input: string): R2Account | null {
+  const s = input.trim();
+  const url = /^https?:\/\/([^/?#]+)(\/[^?#]*)?/i.exec(s);
+  if (url) {
+    const host = url[1]!.toLowerCase();
+    const m = /^([0-9a-f]{32})\.(?:[a-z0-9-]+\.)?r2\.cloudflarestorage\.com$/.exec(host);
+    if (!m) return null;
+    const bucket = (url[2] ?? '').split('/').filter(Boolean)[0];
+    return {
+      accountId: m[1]!,
+      endpoint: `https://${host}`,
+      ...(bucket ? { bucket: decodeURIComponent(bucket) } : {}),
+    };
+  }
+  if (/^[0-9a-f]{32}$/i.test(s))
+    return { accountId: s.toLowerCase(), endpoint: r2Endpoint(s.toLowerCase()) };
+  return null;
+}
 
 export const PROBE_PATH = '.leze/probe';
 
@@ -119,7 +152,10 @@ export class S3StorageAdapter implements StorageAdapter {
 
   async get(path: string) {
     const res = await this.request('GET', path);
-    return { body: new Uint8Array(await res.arrayBuffer()), version: res.headers.get('etag') ?? '' };
+    return {
+      body: new Uint8Array(await res.arrayBuffer()),
+      version: res.headers.get('etag') ?? '',
+    };
   }
 
   async head(path: string): Promise<RemoteEntry | null> {
@@ -136,7 +172,12 @@ export class S3StorageAdapter implements StorageAdapter {
     }
   }
 
-  async put(path: string, body: Uint8Array, cond: Precondition, contentType: string): Promise<Version> {
+  async put(
+    path: string,
+    body: Uint8Array,
+    cond: Precondition,
+    contentType: string,
+  ): Promise<Version> {
     const headers: Record<string, string> = { 'content-type': contentType };
     if (cond.kind === 'ifMatch') headers['if-match'] = cond.version;
     if (cond.kind === 'ifAbsent') headers['if-none-match'] = '*';
@@ -149,7 +190,8 @@ export class S3StorageAdapter implements StorageAdapter {
     if (cond.kind === 'ifMatch') {
       const cur = await this.head(path);
       if (!cur) return;
-      if (cur.version !== cond.version) throw new PreconditionFailed(`DELETE ${path}: changed remotely`);
+      if (cur.version !== cond.version)
+        throw new PreconditionFailed(`DELETE ${path}: changed remotely`);
     }
     try {
       await this.request('DELETE', path);
@@ -169,7 +211,12 @@ export class S3StorageAdapter implements StorageAdapter {
         const etag = /<ETag>([^<]*)<\/ETag>/.exec(await res.text())?.[1];
         return etag ? decodeXml(etag) : ((await this.head(to))?.version ?? '');
       } catch (e) {
-        if (e instanceof PreconditionFailed || e instanceof AuthError || e instanceof TransientError || e instanceof NotFound) {
+        if (
+          e instanceof PreconditionFailed ||
+          e instanceof AuthError ||
+          e instanceof TransientError ||
+          e instanceof NotFound
+        ) {
           throw e;
         }
         // The R2 destination-condition header is in beta; fall back to get + conditional put.
@@ -182,7 +229,7 @@ export class S3StorageAdapter implements StorageAdapter {
   /** Lists, writes and deletes a probe object: proves the keys, bucket and permissions work. */
   async probe(): Promise<void> {
     await this.request('GET', '', { query: { 'list-type': '2', 'max-keys': '1' } });
-    await this.put(PROBE_PATH, new TextEncoder().encode('ok'), { kind: 'none' }, 'text/plain');
+    await this.put(PROBE_PATH, encodeUtf8('ok'), { kind: 'none' }, 'text/plain');
     await this.delete(PROBE_PATH, { kind: 'none' });
   }
 }

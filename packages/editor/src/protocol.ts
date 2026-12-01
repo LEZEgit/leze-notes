@@ -25,7 +25,13 @@ export type AppToEditor =
   | { type: 'focus' }
   | { type: 'blur' }
   | { type: 'format'; op: FormatOp }
-  | { type: 'requestFlush' };
+  | { type: 'requestFlush' }
+  /**
+   * The open note changed on another device and was pulled. Applied as a minimal change that keeps
+   * the cursor where it is, and only if the editor has no unsent edits (they win, and sync turns
+   * them into a conflict copy if needed).
+   */
+  | { type: 'replace'; noteId: number; text: string };
 
 export type EditorToApp =
   | { type: 'ready'; version: string }

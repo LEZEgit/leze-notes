@@ -4,6 +4,7 @@
  * All paths are bucket-relative, `/`-separated, NFC-normalized and have no leading or trailing
  * slash. The root folder is `""`.
  */
+import { encodeUtf8 } from './utf8';
 
 export const NOTE_EXT = '.md';
 
@@ -27,7 +28,7 @@ export function nfc(s: string): string {
 }
 
 function utf8Length(s: string): number {
-  return new TextEncoder().encode(s).length;
+  return encodeUtf8(s).length;
 }
 
 /** Validates one path segment (a folder name or a file name). Returns `null` when valid. */

@@ -7,6 +7,8 @@ import { useCallback } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bumpData, useLiveQuery, useServices } from '../src/state/app';
+import { usePullToSync } from '../src/state/sync';
+import { SyncStatusBadge } from '../src/ui/SyncStatus';
 import { folderHref, openNote } from '../src/state/routes';
 import { HeaderButton, Separator } from '../src/ui/components';
 import { tap } from '../src/ui/haptics';
@@ -23,6 +25,7 @@ export default function Home() {
   const { notes } = useServices();
   const insets = useSafeAreaInsets();
 
+  const pull = usePullToSync();
   const data = useLiveQuery(async ({ store }) => {
     const [folders, notePaths] = await Promise.all([store.listFolders(), store.listNotePaths()]);
     const root = buildTree({ folders, notePaths });
@@ -54,7 +57,11 @@ export default function Home() {
 
   const folderActions = useCallback(
     (row: FlatRow) =>
-      showFolderActions(notes, { path: row.node.path, name: row.node.name, totalCount: row.node.totalCount }),
+      showFolderActions(notes, {
+        path: row.node.path,
+        name: row.node.name,
+        totalCount: row.node.totalCount,
+      }),
     [notes],
   );
 
@@ -75,14 +82,23 @@ export default function Home() {
         options={{
           headerRight: () => (
             <View style={{ flexDirection: 'row', gap: 16 }}>
-              <HeaderButton icon="magnifyingglass" label="Search" onPress={() => router.push('/search')} />
-              <HeaderButton icon="gearshape" label="Settings" onPress={() => router.push('/settings')} />
+              <HeaderButton
+                icon="magnifyingglass"
+                label="Search"
+                onPress={() => router.push('/search')}
+              />
+              <HeaderButton
+                icon="gearshape"
+                label="Settings"
+                onPress={() => router.push('/settings')}
+              />
             </View>
           ),
         }}
       />
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
+        {...pull}
         data={data?.rows ?? []}
         keyExtractor={(r) => r.node.path}
         ListHeaderComponent={
@@ -99,11 +115,20 @@ export default function Home() {
               <Icon name="sun.max.fill" size={iconSize.row} color="#fff" />
               <View style={{ marginLeft: spacing.md, flex: 1 }}>
                 <Text style={[type.headline, { color: '#fff' }]}>Today</Text>
-                <Text style={[type.footnote, { color: 'rgba(255,255,255,0.85)' }]}>{dailyNoteTitle(new Date())}</Text>
+                <Text style={[type.footnote, { color: 'rgba(255,255,255,0.85)' }]}>
+                  {dailyNoteTitle(new Date())}
+                </Text>
               </View>
-              <Icon name="chevron.right" size={iconSize.chevron} color="rgba(255,255,255,0.85)" weight="semibold" />
+              <Icon
+                name="chevron.right"
+                size={iconSize.chevron}
+                color="rgba(255,255,255,0.85)"
+                weight="semibold"
+              />
             </Pressable>
-            <Text style={[type.footnote, styles.sectionLabel, { color: colors.secondary }]}>FOLDERS</Text>
+            <Text style={[type.footnote, styles.sectionLabel, { color: colors.secondary }]}>
+              FOLDERS
+            </Text>
             <View style={[styles.groupTop, { backgroundColor: colors.surface }]}>
               <FolderRowView
                 name="Notes"
@@ -124,7 +149,10 @@ export default function Home() {
           <View
             style={[
               { backgroundColor: colors.surface, marginHorizontal: spacing.lg },
-              index === 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
+              index === 0 && {
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopColor: colors.separator,
+              },
               index === (data?.rows.length ?? 0) - 1 && styles.groupBottom,
             ]}
           >
@@ -142,9 +170,28 @@ export default function Home() {
           </View>
         )}
         ListFooterComponent={
-          <View style={{ height: 120 }}>
+          <View style={{ paddingBottom: 120 }}>
+            <View
+              style={[
+                styles.groupTop,
+                styles.groupBottom,
+                { backgroundColor: colors.surface, marginTop: spacing.xl },
+              ]}
+            >
+              <FolderRowView
+                name="Recently Deleted"
+                icon="trash"
+                depth={0}
+                onPress={() => router.push('/trash')}
+              />
+            </View>
             {data && data.rows.length === 0 ? (
-              <Text style={[type.footnote, { color: colors.tertiary, textAlign: 'center', marginTop: spacing.lg }]}>
+              <Text
+                style={[
+                  type.footnote,
+                  { color: colors.tertiary, textAlign: 'center', marginTop: spacing.lg },
+                ]}
+              >
                 Tap the folder button below to create your first folder.
               </Text>
             ) : null}
@@ -154,13 +201,15 @@ export default function Home() {
       <View
         style={[
           styles.toolbar,
-          { paddingBottom: Math.max(insets.bottom, 12), backgroundColor: colors.bg, borderTopColor: colors.separator },
+          {
+            paddingBottom: Math.max(insets.bottom, 12),
+            backgroundColor: colors.bg,
+            borderTopColor: colors.separator,
+          },
         ]}
       >
         <HeaderButton icon="folder.badge.plus" label="New folder" onPress={() => addFolder('')} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Recently deleted" onPress={() => router.push('/trash')}>
-          <Text style={[type.footnote, { color: colors.secondary }]}>Recently Deleted</Text>
-        </Pressable>
+        <SyncStatusBadge />
         <HeaderButton icon="square.and.pencil" label="New note" onPress={() => void newNote()} />
       </View>
     </View>
@@ -179,8 +228,8 @@ function FolderRowView({
   onLongPress,
 }: {
   name: string;
-  icon: 'folder' | 'tray';
-  count: number;
+  icon: 'folder' | 'tray' | 'trash';
+  count?: number;
   depth: number;
   expandable?: boolean;
   collapsed?: boolean;
@@ -192,12 +241,16 @@ function FolderRowView({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${count} notes`}
+      accessibilityLabel={count === undefined ? name : `${name}, ${count} notes`}
       accessibilityHint={expandable ? (collapsed ? 'Collapsed' : 'Expanded') : undefined}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={350}
-      style={({ pressed }) => [styles.row, { paddingLeft: spacing.sm + depth * INDENT }, pressed && { backgroundColor: colors.pressed }]}
+      style={({ pressed }) => [
+        styles.row,
+        { paddingLeft: spacing.sm + depth * INDENT },
+        pressed && { backgroundColor: colors.pressed },
+      ]}
     >
       <Pressable
         accessibilityRole="button"
@@ -209,16 +262,29 @@ function FolderRowView({
       >
         {expandable ? (
           <View style={{ transform: [{ rotate: collapsed ? '0deg' : '90deg' }] }}>
-            <Icon name="chevron.right" size={iconSize.chevron} color={colors.tertiary} weight="semibold" />
+            <Icon
+              name="chevron.right"
+              size={iconSize.chevron}
+              color={colors.tertiary}
+              weight="semibold"
+            />
           </View>
         ) : null}
       </Pressable>
       <Icon name={icon} size={iconSize.row} color={colors.folder} />
-      <Text numberOfLines={1} style={[type.body, { color: colors.text, flex: 1, marginLeft: spacing.md }]}>
+      <Text
+        numberOfLines={1}
+        style={[type.body, { color: colors.text, flex: 1, marginLeft: spacing.md }]}
+      >
         {name}
       </Text>
       <Text style={[type.body, { color: colors.secondary, marginRight: spacing.sm }]}>{count}</Text>
-      <Icon name="chevron.right" size={iconSize.chevron} color={colors.tertiary} weight="semibold" />
+      <Icon
+        name="chevron.right"
+        size={iconSize.chevron}
+        color={colors.tertiary}
+        weight="semibold"
+      />
     </Pressable>
   );
 }
@@ -233,8 +299,17 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md + 2,
     borderRadius: 12,
   },
-  sectionLabel: { marginTop: spacing.xl, marginBottom: spacing.sm, marginHorizontal: spacing.lg + spacing.lg },
-  groupTop: { marginHorizontal: spacing.lg, borderRadius: 10, marginBottom: spacing.lg, overflow: 'hidden' },
+  sectionLabel: {
+    marginTop: spacing.xl,
+    marginBottom: spacing.sm,
+    marginHorizontal: spacing.lg + spacing.lg,
+  },
+  groupTop: {
+    marginHorizontal: spacing.lg,
+    borderRadius: 10,
+    marginBottom: spacing.lg,
+    overflow: 'hidden',
+  },
   groupBottom: { borderBottomLeftRadius: 10, borderBottomRightRadius: 10, paddingBottom: 0 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingRight: spacing.lg },
   chevron: { width: 24, alignItems: 'center', justifyContent: 'center' },

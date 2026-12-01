@@ -15,7 +15,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MarkdownEditor, type MarkdownEditorHandle } from '../../src/editor/MarkdownEditor';
 import { FORMAT_BAR_HEIGHT, FormatToolbar } from '../../src/editor/FormatToolbar';
-import { bumpData, useServices } from '../../src/state/app';
+import { bumpData, useDataVersion, useServices } from '../../src/state/app';
+import { useSync } from '../../src/state/sync';
 import { showNoteActions } from '../../src/state/noteActions';
 import { openNote } from '../../src/state/routes';
 import { HeaderButton } from '../../src/ui/components';
@@ -40,11 +41,16 @@ export default function NoteScreen() {
   const [pinned, setPinned] = useState(false);
   const [formats, setFormats] = useState<FormatOp[]>([]);
   const keyboard = useKeyboardHeight();
+  const { syncSoon } = useSync();
+  /** The text the editor shows, as far as we know (last load, save or remote replace). */
+  const shown = useRef<string | null>(null);
+  const dataVersion = useDataVersion((s) => s.version);
 
   useEffect(() => {
     let alive = true;
     void store.getNote(noteId).then((n) => {
       if (!alive || !n) return;
+      shown.current = n.body;
       setNote(n);
       setTitle(n.title);
       setPinned(n.pinned);
@@ -56,16 +62,42 @@ export default function NoteScreen() {
 
   const onText = useCallback(
     (text: string) => {
+      shown.current = text;
       const shouldRetitle = retitle.current;
       if (shouldRetitle && firstLineDone(text)) retitle.current = false;
       // Saves run strictly in order; each is one SQLite transaction (constitution I).
       saving.current = saving.current
         .then(() => notes.saveNote(noteId, text, { retitle: shouldRetitle }))
-        .then((n) => setTitle(n.title))
+        .then((n) => {
+          setTitle(n.title);
+          syncSoon();
+        })
         .catch((e: unknown) => console.warn('save failed', e));
     },
-    [notes, noteId],
+    [notes, noteId, syncSoon],
   );
+
+  // T059: a sync pulled a newer version of this note from another device. Send our pending text
+  // first; if the note is still clean afterwards, show the pulled text in place.
+  useEffect(() => {
+    if (!note || dataVersion === 0) return;
+    let alive = true;
+    void (async () => {
+      const peek = await store.getNote(noteId);
+      if (!alive || !peek || peek.dirty || peek.body === shown.current) return;
+      await editor.current?.flush(300);
+      await saving.current;
+      const n = await store.getNote(noteId);
+      if (!alive || !n || n.dirty || n.body === shown.current) return;
+      editor.current?.replace(n.body);
+      shown.current = n.body;
+      setTitle(n.title);
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataVersion]);
 
   // Flush when the app goes to the background (FR-003). The WebView also flushes on hide.
   useEffect(() => {
