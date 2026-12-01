@@ -146,6 +146,16 @@ describe('SyncEngine', () => {
     expect(remote.text('B.md')).toBe('B\nphone');
   });
 
+  it('never uploads notes that were in Recently Deleted before the first sync', async () => {
+    const old = await notes.createNote('', 'Lod');
+    await notes.trashNote(old.id);
+    const kept = await notes.createNote('', 'Keep');
+    await engine.sync();
+    expect([...remote.objects.keys()].filter((k) => k.endsWith('.md'))).toEqual(['Keep.md']);
+    expect((await store.getNote(old.id))?.deletedAt).not.toBeNull();
+    expect((await store.getNote(kept.id))?.dirty).toBe(false);
+  });
+
   it('restoring from trash re-creates the file in the bucket', async () => {
     const a = await notes.createNote('', 'A');
     await engine.sync();
