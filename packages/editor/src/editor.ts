@@ -6,6 +6,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { indentUnit } from '@codemirror/language';
 import { Compartment, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, keymap, drawSelection } from '@codemirror/view';
+import { searchHighlights } from './find';
 import { livePreview } from './livePreview';
 import type { Theme } from './protocol';
 import { editorTheme } from './theme';
@@ -36,6 +37,7 @@ export function baseExtensions(): Extension[] {
     markdown({ base: markdownLanguage, addKeymap: true }),
     keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
     livePreview,
+    searchHighlights,
     // A little breathing room between the cursor and the bottom edge (the app ends the WebView
     // above the keyboard and its formatting bar).
     EditorView.scrollMargins.of(() => ({ top: 16, bottom: 40 })),

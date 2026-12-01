@@ -26,7 +26,7 @@ import { useTheme } from '../../src/ui/theme';
 const firstLineDone = (text: string) => /\S[^\n]*\n/.test(text);
 
 export default function NoteScreen() {
-  const params = useLocalSearchParams<{ id: string; new?: string }>();
+  const params = useLocalSearchParams<{ id: string; new?: string; find?: string }>();
   const noteId = Number(params.id);
   const isNew = params.new === '1';
   const { notes, store } = useServices();
@@ -167,7 +167,8 @@ export default function NoteScreen() {
             ref={editor}
             noteId={note.id}
             text={note.body}
-            autoFocus={isNew || note.body === ''}
+            autoFocus={!params.find && (isNew || note.body === '')}
+            find={params.find}
             onText={onText}
             onSelection={setFormats}
             onOpenLink={(h) => void onOpenLink(h)}

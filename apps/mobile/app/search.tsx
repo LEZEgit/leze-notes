@@ -1,19 +1,23 @@
 /**
- * Search (T069–T070 basic version): offline full-text search as you type.
+ * Search (T069–T070): offline full-text search as you type. iOS-style search field with Cancel,
+ * no title bar. Tapping a result opens the note scrolled to the first match, with every match
+ * highlighted.
  */
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { searchNotes, type SearchHit } from '../src/db/search';
 import { useServices } from '../src/state/app';
 import { openNote } from '../src/state/routes';
 import { EmptyState, Separator } from '../src/ui/components';
 import { Icon } from '../src/ui/Icon';
-import { spacing, useTheme, iconSize } from '../src/ui/theme';
+import { iconSize, spacing, useTheme } from '../src/ui/theme';
 
 export default function SearchScreen() {
   const { colors, type } = useTheme();
   const { db } = useServices();
+  const insets = useSafeAreaInsets();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<SearchHit[]>([]);
 
@@ -31,25 +35,41 @@ export default function SearchScreen() {
     };
   }, [q, db]);
 
+  const open = (hit: SearchHit) => {
+    router.back();
+    openNote(hit.id, { find: q.trim() });
+  };
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View
+      style={{ flex: 1, backgroundColor: colors.bg, paddingTop: Math.max(insets.top, spacing.md) }}
+    >
+      <View style={styles.bar}>
+        <View style={[styles.field, { backgroundColor: colors.chip }]}>
+          <Icon name="magnifyingglass" size={iconSize.search} color={colors.secondary} />
+          <TextInput
+            autoFocus
+            value={q}
+            onChangeText={setQ}
+            placeholder="Search notes"
+            placeholderTextColor={colors.secondary}
+            returnKeyType="search"
+            autoCorrect={false}
+            enablesReturnKeyAutomatically
+            accessibilityLabel="Search notes"
+            style={[type.body, styles.input, { color: colors.text }]}
+          />
+          {q ? (
+            <Pressable accessibilityLabel="Clear search" hitSlop={10} onPress={() => setQ('')}>
+              <Icon name="xmark.circle.fill" size={iconSize.search} color={colors.tertiary} />
+            </Pressable>
+          ) : null}
+        </View>
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
+          <Text style={[type.body, { color: colors.tint }]}>Cancel</Text>
+        </Pressable>
+      </View>
       <FlatList
-        contentInsetAdjustmentBehavior="automatic"
-        ListHeaderComponent={
-          <View style={[styles.field, { backgroundColor: colors.chip }]}>
-            <Icon name="magnifyingglass" size={iconSize.search} color={colors.secondary} />
-            <TextInput
-              autoFocus
-              value={q}
-              onChangeText={setQ}
-              placeholder="Search notes"
-              placeholderTextColor={colors.secondary}
-              clearButtonMode="while-editing"
-              returnKeyType="search"
-              style={[type.body, styles.input, { color: colors.text }]}
-            />
-          </View>
-        }
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         data={hits}
@@ -61,10 +81,7 @@ export default function SearchScreen() {
         )}
         renderItem={({ item }) => (
           <Pressable
-            onPress={() => {
-              router.back();
-              openNote(item.id);
-            }}
+            onPress={() => open(item)}
             style={({ pressed }) => [
               styles.row,
               { backgroundColor: pressed ? colors.pressed : colors.surface },
@@ -110,13 +127,20 @@ function renderSnippet(snippet: string, highlight: string) {
 }
 
 const styles = StyleSheet.create({
-  field: {
+  bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    margin: spacing.lg,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  field: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: spacing.md,
-    borderRadius: 10,
-    height: 38,
+    borderRadius: 12,
+    height: 44,
   },
   input: { flex: 1, marginLeft: spacing.sm, paddingVertical: 0 },
   row: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },

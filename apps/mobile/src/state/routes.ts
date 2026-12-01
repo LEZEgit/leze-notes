@@ -2,7 +2,10 @@ import { router } from 'expo-router';
 
 /** Folder paths travel as a catch-all route: `Work/Projects` → `/folder/Work/Projects`. */
 export function folderHref(path: string) {
-  return { pathname: '/folder/[...path]' as const, params: { path: path === '' ? ['~'] : path.split('/') } };
+  return {
+    pathname: '/folder/[...path]' as const,
+    params: { path: path === '' ? ['~'] : path.split('/') },
+  };
 }
 
 export function folderFromParam(param: string | string[] | undefined): string {
@@ -11,6 +14,13 @@ export function folderFromParam(param: string | string[] | undefined): string {
   return segs.join('/');
 }
 
-export function openNote(id: number, opts: { isNew?: boolean } = {}) {
-  router.push({ pathname: '/note/[id]', params: { id: String(id), ...(opts.isNew ? { new: '1' } : {}) } });
+export function openNote(id: number, opts: { isNew?: boolean; find?: string } = {}) {
+  router.push({
+    pathname: '/note/[id]',
+    params: {
+      id: String(id),
+      ...(opts.isNew ? { new: '1' } : {}),
+      ...(opts.find ? { find: opts.find } : {}),
+    },
+  });
 }

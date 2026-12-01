@@ -8,7 +8,7 @@ import { useCallback } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bumpData, useLiveQuery, useServices } from '../../src/state/app';
-import { showFolderActions } from '../../src/state/folderActions';
+import { newFolder, showFolderActions } from '../../src/state/folderActions';
 import { showNoteActions } from '../../src/state/noteActions';
 import { longPressHaptic } from '../../src/ui/haptics';
 import { folderFromParam, folderHref, openNote } from '../../src/state/routes';
@@ -17,7 +17,9 @@ import { Icon } from '../../src/ui/Icon';
 import { showActions, showError } from '../../src/ui/prompt';
 import { spacing, useTheme, iconSize } from '../../src/ui/theme';
 
-type Row = { kind: 'folder'; path: string; name: string; count: number } | { kind: 'note'; note: NoteSummary };
+type Row =
+  | { kind: 'folder'; path: string; name: string; count: number }
+  | { kind: 'note'; note: NoteSummary };
 
 const SORT_LABEL: Record<SortOrder, string> = {
   modified: 'Date Edited',
@@ -42,9 +44,12 @@ export default function FolderScreen() {
       ]);
       const node = findNode(buildTree({ folders, notePaths: paths }), folder);
       const rows: Row[] = [
-        ...(node?.children ?? []).map(
-          (c): Row => ({ kind: 'folder', path: c.path, name: c.name, count: c.totalCount }),
-        ),
+        ...(node?.children ?? []).map((c): Row => ({
+          kind: 'folder',
+          path: c.path,
+          name: c.name,
+          count: c.totalCount,
+        })),
         ...list.map((n): Row => ({ kind: 'note', note: n })),
       ];
       return { rows, sort: settings.sortOrder, noteCount: list.length };
@@ -82,7 +87,9 @@ export default function FolderScreen() {
       <Stack.Screen
         options={{
           title,
-          headerRight: () => <HeaderButton icon="arrow.up.arrow.down" label="Sort" onPress={chooseSort} />,
+          headerRight: () => (
+            <HeaderButton icon="arrow.up.arrow.down" label="Sort" onPress={chooseSort} />
+          ),
         }}
       />
       <FlatList
@@ -98,16 +105,35 @@ export default function FolderScreen() {
           item.kind === 'folder' ? (
             <Pressable
               onPress={() => router.push(folderHref(item.path))}
-              onLongPress={() => showFolderActions(notes, { path: item.path, name: item.name, totalCount: item.count })}
+              onLongPress={() =>
+                showFolderActions(notes, {
+                  path: item.path,
+                  name: item.name,
+                  totalCount: item.count,
+                })
+              }
               delayLongPress={350}
-              style={({ pressed }) => [styles.folderRow, { backgroundColor: pressed ? colors.pressed : colors.surface }]}
+              style={({ pressed }) => [
+                styles.folderRow,
+                { backgroundColor: pressed ? colors.pressed : colors.surface },
+              ]}
             >
               <Icon name="folder" size={iconSize.row} color={colors.folder} />
-              <Text numberOfLines={1} style={[type.body, { color: colors.text, flex: 1, marginLeft: spacing.md }]}>
+              <Text
+                numberOfLines={1}
+                style={[type.body, { color: colors.text, flex: 1, marginLeft: spacing.md }]}
+              >
                 {item.name}
               </Text>
-              <Text style={[type.body, { color: colors.secondary, marginRight: spacing.sm }]}>{item.count}</Text>
-              <Icon name="chevron.right" size={iconSize.chevron} color={colors.tertiary} weight="semibold" />
+              <Text style={[type.body, { color: colors.secondary, marginRight: spacing.sm }]}>
+                {item.count}
+              </Text>
+              <Icon
+                name="chevron.right"
+                size={iconSize.chevron}
+                color={colors.tertiary}
+                weight="semibold"
+              />
             </Pressable>
           ) : (
             <Pressable
@@ -118,18 +144,29 @@ export default function FolderScreen() {
                 showNoteActions(notes, item.note);
               }}
               delayLongPress={350}
-              style={({ pressed }) => [styles.noteRow, { backgroundColor: pressed ? colors.pressed : colors.surface }]}
+              style={({ pressed }) => [
+                styles.noteRow,
+                { backgroundColor: pressed ? colors.pressed : colors.surface },
+              ]}
             >
               <View style={styles.titleLine}>
-                {item.note.pinned ? <Icon name="pin.fill" size={iconSize.small} color={colors.tint} /> : null}
+                {item.note.pinned ? (
+                  <Icon name="pin.fill" size={iconSize.small} color={colors.tint} />
+                ) : null}
                 <Text
                   numberOfLines={1}
-                  style={[type.headline, { color: colors.text, flex: 1, marginLeft: item.note.pinned ? 6 : 0 }]}
+                  style={[
+                    type.headline,
+                    { color: colors.text, flex: 1, marginLeft: item.note.pinned ? 6 : 0 },
+                  ]}
                 >
                   {item.note.title}
                 </Text>
               </View>
-              <Text numberOfLines={1} style={[type.subhead, { color: colors.secondary, marginTop: 2 }]}>
+              <Text
+                numberOfLines={1}
+                style={[type.subhead, { color: colors.secondary, marginTop: 2 }]}
+              >
                 <Text style={{ color: colors.text }}>{formatListDate(item.note.modifiedAt)}</Text>
                 {'  '}
                 {item.note.snippet || 'No additional text'}
@@ -138,17 +175,27 @@ export default function FolderScreen() {
           )
         }
         ListEmptyComponent={
-          data ? <EmptyState icon="note.text" title="No Notes" message="Tap the pencil to write one." /> : undefined
+          data ? (
+            <EmptyState icon="note.text" title="No Notes" message="Tap the pencil to write one." />
+          ) : undefined
         }
         ListFooterComponent={<View style={{ height: 100 }} />}
       />
       <View
         style={[
           styles.toolbar,
-          { paddingBottom: Math.max(insets.bottom, 12), backgroundColor: colors.bg, borderTopColor: colors.separator },
+          {
+            paddingBottom: Math.max(insets.bottom, 12),
+            backgroundColor: colors.bg,
+            borderTopColor: colors.separator,
+          },
         ]}
       >
-        <View style={{ width: 24 }} />
+        <HeaderButton
+          icon="folder.badge.plus"
+          label={folder ? 'New subfolder' : 'New folder'}
+          onPress={() => void newFolder(notes, folder)}
+        />
         <Text style={[type.footnote, { color: colors.secondary }]}>
           {data ? `${data.noteCount} ${data.noteCount === 1 ? 'Note' : 'Notes'}` : ''}
         </Text>
@@ -159,7 +206,12 @@ export default function FolderScreen() {
 }
 
 const styles = StyleSheet.create({
-  folderRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: spacing.lg },
+  folderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    paddingHorizontal: spacing.lg,
+  },
   noteRow: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   titleLine: { flexDirection: 'row', alignItems: 'center' },
   toolbar: {

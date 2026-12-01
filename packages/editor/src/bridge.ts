@@ -8,6 +8,7 @@
 import { EditorSelection } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { createEditor, type EditorHandle } from './editor';
+import { showMatches } from './find';
 import { activeFormats, formatSpec } from './format';
 import {
   CHANGE_DEBOUNCE_MS,
@@ -98,7 +99,11 @@ export class EditorBridge {
         this.lastSentSeq = 0;
         this.editor.setTheme(msg.theme, msg.fontScale);
         this.editor.setDoc(msg.text);
-        if (msg.focus) {
+        if (msg.find) {
+          // Let layout settle so scrolling to the match lands in the right place.
+          const find = msg.find;
+          requestAnimationFrame(() => showMatches(view, find));
+        } else if (msg.focus) {
           const end = view.state.doc.length;
           view.dispatch({ selection: EditorSelection.cursor(end), scrollIntoView: true });
           view.focus();
