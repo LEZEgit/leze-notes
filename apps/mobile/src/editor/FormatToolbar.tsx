@@ -21,19 +21,50 @@ const BUTTONS: { op: FormatOp; icon: SFSymbol; label: string }[] = [
   { op: 'code', icon: 'chevron.left.forwardslash.chevron.right', label: 'Code' },
 ];
 
+export type ImageSource = 'library' | 'camera';
+
+const IMAGE_BUTTONS: { source: ImageSource; icon: SFSymbol; label: string }[] = [
+  { source: 'library', icon: 'photo.on.rectangle', label: 'Add photo' },
+  { source: 'camera', icon: 'camera', label: 'Take photo' },
+];
+
 export function FormatToolbar({
   active,
   onFormat,
+  onImage,
   onDone,
 }: {
   active: FormatOp[];
   onFormat: (op: FormatOp) => void;
+  onImage?: (source: ImageSource) => void;
   onDone: () => void;
 }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.separator }]}>
-      <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false}>
+    <View
+      style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.separator }]}
+    >
+      <ScrollView
+        horizontal
+        keyboardShouldPersistTaps="always"
+        showsHorizontalScrollIndicator={false}
+      >
+        {onImage
+          ? IMAGE_BUTTONS.map((b) => (
+              <Pressable
+                key={b.source}
+                accessibilityRole="button"
+                accessibilityLabel={b.label}
+                onPress={() => {
+                  tap();
+                  onImage(b.source);
+                }}
+                style={({ pressed }) => [styles.btn, pressed && { backgroundColor: colors.chip }]}
+              >
+                <Icon name={b.icon} size={iconSize.toolbar} color={colors.text} />
+              </Pressable>
+            ))
+          : null}
         {BUTTONS.map((b) => {
           const on = active.includes(b.op);
           return (
@@ -62,7 +93,11 @@ export function FormatToolbar({
         onPress={onDone}
         style={({ pressed }) => [styles.btn, pressed && { backgroundColor: colors.chip }]}
       >
-        <Icon name="keyboard.chevron.compact.down" size={iconSize.toolbar} color={colors.secondary} />
+        <Icon
+          name="keyboard.chevron.compact.down"
+          size={iconSize.toolbar}
+          color={colors.secondary}
+        />
       </Pressable>
     </View>
   );

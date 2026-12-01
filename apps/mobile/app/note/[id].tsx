@@ -12,9 +12,16 @@ import {
   type NativeStackNavigationProp,
 } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MarkdownEditor, type MarkdownEditorHandle } from '../../src/editor/MarkdownEditor';
-import { FORMAT_BAR_HEIGHT, FormatToolbar } from '../../src/editor/FormatToolbar';
+import { FORMAT_BAR_HEIGHT, FormatToolbar, type ImageSource } from '../../src/editor/FormatToolbar';
+import { folderUri } from '../../src/platform/attachmentFiles';
+import {
+  addFromCamera,
+  addFromClipboard,
+  addFromLibrary,
+  CameraPermissionDenied,
+} from '../../src/state/attachments';
 import { bumpData, useDataVersion, useServices } from '../../src/state/app';
 import { useSync } from '../../src/state/sync';
 import { showNoteActions } from '../../src/state/noteActions';
@@ -158,6 +165,30 @@ export default function NoteScreen() {
     [note, store],
   );
 
+  // Photos, camera and paste (US6). The image is saved before its link goes into the text.
+  const addImages = useCallback(
+    async (source: ImageSource | 'paste') => {
+      if (!note) return;
+      try {
+        const added =
+          source === 'library'
+            ? await addFromLibrary(store, note.folderPath)
+            : source === 'camera'
+              ? await addFromCamera(store, note.folderPath)
+              : [await addFromClipboard(store, note.folderPath)].filter((x) => x !== null);
+        for (const a of added) editor.current?.insertImage(a.relPath);
+      } catch (e) {
+        if (e instanceof CameraPermissionDenied) {
+          Alert.alert(
+            'Camera access is off',
+            'Turn it on in the Settings app, under Expo Go (or LEZE Notes), Camera.',
+          );
+        } else Alert.alert("Couldn't add the image", e instanceof Error ? e.message : String(e));
+      }
+    },
+    [note, store],
+  );
+
   const showMenu = useCallback(() => {
     showNoteActions(notes, { id: noteId, title, pinned }, { onDeleted: () => router.back() });
     // Refresh pin state after the sheet closes.
@@ -203,7 +234,9 @@ export default function NoteScreen() {
             find={params.find}
             onText={onText}
             onSelection={setFormats}
+            baseDir={folderUri(note.folderPath)}
             onOpenLink={(h) => void onOpenLink(h)}
+            onPasteImage={() => void addImages('paste')}
           />
         ) : null}
       </View>
@@ -212,6 +245,7 @@ export default function NoteScreen() {
           <FormatToolbar
             active={formats}
             onFormat={(op) => editor.current?.format(op)}
+            onImage={(src) => void addImages(src)}
             onDone={() => editor.current?.blur()}
           />
         </View>

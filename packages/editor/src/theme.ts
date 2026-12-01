@@ -81,6 +81,21 @@ export function editorTheme(theme: Theme, fontScale: number) {
         backgroundColor: c.codeBg,
       },
       '.cm-lp-codeinfo': { color: c.secondary },
+      '.cm-lp-image': { display: 'block', margin: '6px 0' },
+      '.cm-lp-image img': {
+        display: 'block',
+        maxWidth: '100%',
+        maxHeight: '70vh',
+        borderRadius: '8px',
+      },
+      '.cm-lp-image-missing': {
+        padding: '18px 12px',
+        borderRadius: '8px',
+        border: `1px dashed ${c.hr}`,
+        color: c.hr,
+        fontSize: '0.85em',
+        textAlign: 'center',
+      },
       '.cm-lp-link': { color: c.tint, textDecoration: 'none', cursor: 'pointer' },
       '.cm-lp-quote': {
         borderLeft: `3px solid ${c.quoteBar}`,
@@ -113,7 +128,10 @@ export function editorTheme(theme: Theme, fontScale: number) {
         backgroundSize: 'contain',
       },
       '.cm-search-hit': { backgroundColor: c.findBg, borderRadius: '3px' },
-      '.cm-search-hit-first': { backgroundColor: c.findFirstBg, boxShadow: `0 0 0 2px ${c.findFirstBg}` },
+      '.cm-search-hit-first': {
+        backgroundColor: c.findFirstBg,
+        boxShadow: `0 0 0 2px ${c.findFirstBg}`,
+      },
       '.cm-lp-done': { color: c.secondary, textDecoration: 'line-through' },
     },
     { dark: theme === 'dark' },

@@ -40,6 +40,7 @@ import {
   type StorageAdapter,
 } from '../storage/StorageAdapter';
 import { decide, type Action } from './decide';
+import { imageContentType, isImagePath } from '../markdown/images';
 
 export type SyncReason = 'launch' | 'foreground' | 'edit' | 'poll' | 'manual' | 'background';
 
@@ -52,23 +53,33 @@ export interface SyncResult {
   errors: string[];
 }
 
+/** Where the app keeps image files (FR-063). Without it, the engine skips images. */
+export interface AttachmentFiles {
+  /** Saves downloaded bytes for a bucket path and returns the local URI. */
+  write(path: string, bytes: Uint8Array): Promise<string>;
+  read(localUri: string): Promise<Uint8Array>;
+  remove(localUri: string): Promise<void>;
+}
+
 export interface SyncEngineOptions {
   /** Shown in conflict copy names: `Title (conflict iPhone 2026-11-30 1412).md`. */
   deviceName?: string;
   now?: () => Date;
   timeZone?: string;
+  files?: AttachmentFiles;
 }
 
 const MARKER = '.keep';
 
 /** Which bucket keys the engine handles (contracts/bucket-layout.md rules 6–7). */
-export function classifyKey(path: string): 'note' | 'marker' | 'ignore' {
+export function classifyKey(path: string): 'note' | 'marker' | 'attachment' | 'ignore' {
   const segs = splitPath(path);
   const last = segs[segs.length - 1] ?? '';
   if (segs.slice(0, -1).some((s) => s.startsWith('.'))) return 'ignore';
   if (last === MARKER) return 'marker';
   if (last.startsWith('.')) return 'ignore';
   if (isNotePath(path)) return 'note';
+  if (isImagePath(path)) return 'attachment';
   return 'ignore';
 }
 
@@ -79,6 +90,7 @@ export class SyncEngine {
   private readonly deviceName: string;
   private readonly now: () => Date;
   private readonly timeZone: string | undefined;
+  private readonly files: AttachmentFiles | undefined;
 
   constructor(
     private readonly store: LocalStore,
@@ -88,6 +100,7 @@ export class SyncEngine {
     this.deviceName = opts.deviceName ?? 'iPhone';
     this.now = opts.now ?? (() => new Date());
     this.timeZone = opts.timeZone;
+    this.files = opts.files;
   }
 
   status(): SyncStatus {
@@ -143,11 +156,15 @@ export class SyncEngine {
   private async pass(result: SyncResult): Promise<void> {
     const listing = await this.remote.list();
     const remoteNotes = new Map<string, RemoteEntry>();
+    const remoteImages = new Map<string, RemoteEntry>();
     for (const e of listing) {
       const kind = classifyKey(e.path);
       if (kind === 'note') remoteNotes.set(normalizePath(e.path), e);
+      else if (kind === 'attachment') remoteImages.set(normalizePath(e.path), e);
       else if (kind === 'marker') await this.pullMarker(e.path);
     }
+    // Images first, so a note never reaches the bucket before the pictures it links to.
+    if (this.files) await this.syncAttachments(this.files, remoteImages, result);
 
     const locals = new Map<string, Note>();
     for (const n of await this.store.listAllNotes()) locals.set(n.path, n);
@@ -175,6 +192,95 @@ export class SyncEngine {
     }
 
     await this.pushMarkers(remoteNotes, listing);
+  }
+
+  /**
+   * Images are immutable (unique names), so they need no conflict handling: upload the ones the
+   * bucket lacks, download every one the phone lacks (offline, FR-063), re-download one replaced on
+   * the desktop, and drop the local copy of one deleted on the desktop. The phone never deletes
+   * images from the bucket (orphan cleanup is T067).
+   */
+  private async syncAttachments(
+    files: AttachmentFiles,
+    remote: Map<string, RemoteEntry>,
+    result: SyncResult,
+  ): Promise<void> {
+    const locals = new Map((await this.store.listAttachments()).map((a) => [a.path, a]));
+    const bases = new Map(
+      (await this.store.listBases()).filter((b) => b.kind === 'attachment').map((b) => [b.path, b]),
+    );
+    const paths = new Set([...locals.keys(), ...remote.keys(), ...bases.keys()]);
+    for (const path of [...paths].sort()) {
+      const local = locals.get(path) ?? null;
+      const base = bases.get(path) ?? null;
+      const r = remote.get(path) ?? null;
+      const hasFile = !!local?.localUri;
+      const ms = this.now().getTime();
+      try {
+        if (r && (!hasFile || (base && base.baseEtag !== r.version))) {
+          const got = await this.remote.get(path);
+          const uri = await files.write(path, got.body);
+          await this.store.transaction(async (tx) => {
+            await tx.upsertAttachment({
+              path,
+              localUri: uri,
+              bytes: got.body.length,
+              lastReferencedAt: local?.lastReferencedAt ?? null,
+              deletedAt: null,
+            });
+            await tx.putBase({
+              path,
+              kind: 'attachment',
+              baseEtag: got.version,
+              baseHash: '',
+              syncedAt: ms,
+            });
+          });
+          result.pulled++;
+        } else if (r && !base) {
+          await this.store.putBase({
+            path,
+            kind: 'attachment',
+            baseEtag: r.version,
+            baseHash: '',
+            syncedAt: ms,
+          });
+        } else if (!r && hasFile && !base) {
+          const bytes = await files.read(local!.localUri!);
+          let version: string;
+          try {
+            version = await this.remote.put(
+              path,
+              bytes,
+              { kind: 'ifAbsent' },
+              imageContentType(path),
+            );
+          } catch (e) {
+            if (!(e instanceof PreconditionFailed)) throw e;
+            continue; // appeared meanwhile; the next run records it
+          }
+          await this.store.putBase({
+            path,
+            kind: 'attachment',
+            baseEtag: version,
+            baseHash: '',
+            syncedAt: ms,
+          });
+          result.pushed++;
+        } else if (!r && base) {
+          // Deleted on another device.
+          if (local?.localUri) await files.remove(local.localUri).catch(() => undefined);
+          await this.store.transaction(async (tx) => {
+            if (local) await tx.deleteAttachment(path);
+            await tx.deleteBase(path);
+          });
+          result.deleted++;
+        }
+      } catch (e) {
+        if (e instanceof AuthError || e instanceof TransientError) throw e;
+        result.errors.push(`${path}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
   }
 
   private async execute(path: string, action: Action, result: SyncResult): Promise<void> {

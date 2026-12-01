@@ -52,6 +52,16 @@ interface NoteRow {
   deleted_at: number | null;
   dirty: number;
 }
+function toAttachment(r: AttachmentRow): Attachment {
+  return {
+    path: r.path,
+    localUri: r.local_uri,
+    bytes: r.bytes,
+    lastReferencedAt: r.last_referenced_at,
+    deletedAt: r.deleted_at,
+  };
+}
+
 interface AttachmentRow {
   path: string;
   local_uri: string | null;
@@ -130,7 +140,9 @@ class SqliteTx implements LocalStoreTx {
 
   // ------------------------------------------------------------ folders
   async getFolder(path: string) {
-    const r = await this.db.get<FolderRow>('SELECT * FROM folder WHERE path = ?', [normalizePath(path)]);
+    const r = await this.db.get<FolderRow>('SELECT * FROM folder WHERE path = ?', [
+      normalizePath(path),
+    ]);
     return r ? toFolder(r) : null;
   }
   async listFolders() {
@@ -140,17 +152,24 @@ class SqliteTx implements LocalStoreTx {
     const p = normalizePath(path);
     if (p === '') return;
     for (const a of ancestorFolders(p + '/x')) {
-      await this.db.run(
-        'INSERT OR IGNORE INTO folder (path, parent_path, name) VALUES (?, ?, ?)',
-        [a, parentPath(a), baseName(a)],
-      );
+      await this.db.run('INSERT OR IGNORE INTO folder (path, parent_path, name) VALUES (?, ?, ?)', [
+        a,
+        parentPath(a),
+        baseName(a),
+      ]);
     }
   }
   async setFolderCollapsed(path: string, collapsed: boolean) {
-    await this.db.run('UPDATE folder SET collapsed = ? WHERE path = ?', [b(collapsed), normalizePath(path)]);
+    await this.db.run('UPDATE folder SET collapsed = ? WHERE path = ?', [
+      b(collapsed),
+      normalizePath(path),
+    ]);
   }
   async setFolderMarker(path: string, hasMarker: boolean) {
-    await this.db.run('UPDATE folder SET has_marker = ? WHERE path = ?', [b(hasMarker), normalizePath(path)]);
+    await this.db.run('UPDATE folder SET has_marker = ? WHERE path = ?', [
+      b(hasMarker),
+      normalizePath(path),
+    ]);
   }
   async deleteFolder(path: string) {
     await this.db.run('DELETE FROM folder WHERE path = ?', [normalizePath(path)]);
@@ -162,7 +181,9 @@ class SqliteTx implements LocalStoreTx {
     return r ? toNote(r) : null;
   }
   async getNoteByPath(path: string) {
-    const r = await this.db.get<NoteRow>('SELECT * FROM note WHERE path = ?', [normalizePath(path)]);
+    const r = await this.db.get<NoteRow>('SELECT * FROM note WHERE path = ?', [
+      normalizePath(path),
+    ]);
     return r ? toNote(r) : null;
   }
   async listNotes(opts: ListNotesOptions) {
@@ -173,7 +194,9 @@ class SqliteTx implements LocalStoreTx {
     return rows.map(toSummary);
   }
   async listNotePaths() {
-    const rows = await this.db.all<{ path: string }>('SELECT path FROM note WHERE deleted_at IS NULL');
+    const rows = await this.db.all<{ path: string }>(
+      'SELECT path FROM note WHERE deleted_at IS NULL',
+    );
     return rows.map((r) => r.path);
   }
   async listAllNotes() {
@@ -240,15 +263,15 @@ class SqliteTx implements LocalStoreTx {
   // ------------------------------------------------------------ attachments
   async getAttachment(path: string) {
     const r = await this.db.get<AttachmentRow>('SELECT * FROM attachment WHERE path = ?', [path]);
-    return r
-      ? {
-          path: r.path,
-          localUri: r.local_uri,
-          bytes: r.bytes,
-          lastReferencedAt: r.last_referenced_at,
-          deletedAt: r.deleted_at,
-        }
-      : null;
+    return r ? toAttachment(r) : null;
+  }
+  async listAttachments() {
+    return (await this.db.all<AttachmentRow>('SELECT * FROM attachment ORDER BY path')).map(
+      toAttachment,
+    );
+  }
+  async deleteAttachment(path: string) {
+    await this.db.run('DELETE FROM attachment WHERE path = ?', [path]);
   }
   async upsertAttachment(a: Attachment) {
     await this.db.run(
@@ -261,7 +284,10 @@ class SqliteTx implements LocalStoreTx {
   async setNoteAttachments(noteId: number, paths: string[]) {
     await this.db.run('DELETE FROM note_attachment WHERE note_id = ?', [noteId]);
     for (const p of new Set(paths)) {
-      await this.db.run('INSERT INTO note_attachment (note_id, attachment_path) VALUES (?, ?)', [noteId, p]);
+      await this.db.run('INSERT INTO note_attachment (note_id, attachment_path) VALUES (?, ?)', [
+        noteId,
+        p,
+      ]);
     }
   }
 
@@ -293,18 +319,16 @@ class SqliteTx implements LocalStoreTx {
   }
   async listOps() {
     const rows = await this.db.all<OpRow>('SELECT * FROM op ORDER BY id');
-    return rows.map(
-      (r): Op => ({
-        id: r.id,
-        type: r.type,
-        path: r.path,
-        destPath: r.dest_path,
-        precondition: r.precondition,
-        dependsOn: r.depends_on,
-        attempts: r.attempts,
-        lastError: r.last_error,
-      }),
-    );
+    return rows.map((r): Op => ({
+      id: r.id,
+      type: r.type,
+      path: r.path,
+      destPath: r.dest_path,
+      precondition: r.precondition,
+      dependsOn: r.depends_on,
+      attempts: r.attempts,
+      lastError: r.last_error,
+    }));
   }
   async updateOp(id: number, patch: Partial<Pick<Op, 'attempts' | 'lastError'>>) {
     const sets: string[] = [];
@@ -317,7 +341,8 @@ class SqliteTx implements LocalStoreTx {
       sets.push('last_error = ?');
       params.push(patch.lastError);
     }
-    if (sets.length) await this.db.run(`UPDATE op SET ${sets.join(', ')} WHERE id = ?`, [...params, id]);
+    if (sets.length)
+      await this.db.run(`UPDATE op SET ${sets.join(', ')} WHERE id = ?`, [...params, id]);
   }
   async deleteOp(id: number) {
     await this.db.run('DELETE FROM op WHERE id = ?', [id]);
@@ -325,7 +350,9 @@ class SqliteTx implements LocalStoreTx {
 
   // ------------------------------------------------------------ settings
   async getSettings(): Promise<Settings> {
-    const rows = await this.db.all<{ key: string; value: string }>('SELECT key, value FROM settings');
+    const rows = await this.db.all<{ key: string; value: string }>(
+      'SELECT key, value FROM settings',
+    );
     const s: Settings = { ...DEFAULT_SETTINGS };
     for (const { key, value } of rows) {
       if (key in s) (s as unknown as Record<string, unknown>)[key] = JSON.parse(value);
@@ -342,10 +369,15 @@ class SqliteTx implements LocalStoreTx {
     }
   }
   async getStorageTarget(): Promise<StorageTarget | null> {
-    const r = await this.db.get<{ kind: StorageTarget['kind']; endpoint: string; bucket: string; account_id: string }>(
-      'SELECT kind, endpoint, bucket, account_id FROM storage_target WHERE id = 1',
-    );
-    return r ? { kind: r.kind, endpoint: r.endpoint, bucket: r.bucket, accountId: r.account_id } : null;
+    const r = await this.db.get<{
+      kind: StorageTarget['kind'];
+      endpoint: string;
+      bucket: string;
+      account_id: string;
+    }>('SELECT kind, endpoint, bucket, account_id FROM storage_target WHERE id = 1');
+    return r
+      ? { kind: r.kind, endpoint: r.endpoint, bucket: r.bucket, accountId: r.account_id }
+      : null;
   }
   async setStorageTarget(t: StorageTarget | null) {
     await this.db.run('DELETE FROM storage_target');

@@ -21,6 +21,7 @@ import {
   type WebViewProps,
 } from 'react-native-webview';
 import { EDITOR_HTML } from '../../assets/editor/editorHtml.generated';
+import { filesRootUri } from '../platform/attachmentFiles';
 import { useTheme } from '../ui/theme';
 
 // react-native-webview's class typing resolves its props to `never` under current TypeScript
@@ -29,6 +30,9 @@ interface WebViewHandle {
   injectJavaScript(script: string): void;
   reload(): void;
 }
+/** The WebView may read the local copy of the bucket, so note images load offline. */
+const fileRoot = filesRootUri();
+
 const WebView = RNWebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebViewHandle> }>;
 
 export interface MarkdownEditorHandle {
@@ -185,7 +189,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       <WebView
         ref={web}
         originWhitelist={['*']}
-        source={{ html: EDITOR_HTML, baseUrl: baseDir || undefined }}
+        source={{ html: EDITOR_HTML, baseUrl: fileRoot }}
         onMessage={onMessage}
         style={[styles.web, { backgroundColor: theme.colors.editorBg }]}
         containerStyle={{ backgroundColor: theme.colors.editorBg }}
@@ -193,7 +197,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         hideKeyboardAccessoryView
         allowFileAccess
         allowFileAccessFromFileURLs
-        allowingReadAccessToURL={baseDir || undefined}
+        allowingReadAccessToURL={fileRoot}
         automaticallyAdjustContentInsets={false}
         contentInsetAdjustmentBehavior="never"
         dataDetectorTypes="none"

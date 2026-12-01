@@ -24,6 +24,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AppState } from 'react-native';
+import { attachmentFiles } from '../platform/attachmentFiles';
 import { loadKeys, type R2Keys } from '../platform/credentials';
 import { bumpData, useServices } from './app';
 
@@ -83,6 +84,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     }
     const e = new SyncEngine(store, makeAdapter(target, keys), {
       deviceName: 'iPhone',
+      files: attachmentFiles,
       timeZone: getCalendars()[0]?.timeZone ?? undefined,
     });
     e.onStatusChange(setStatus);

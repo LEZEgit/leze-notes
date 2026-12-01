@@ -3,6 +3,7 @@
  * the app's state layer is a thin wrapper around it.
  */
 import type { LocalStore, LocalStoreTx } from '../local/LocalStore';
+import { imagePathsIn, rewriteImageLinks } from '../markdown/images';
 import { deriveTitle, sanitizeTitle, uniqueTitle } from '../markdown/title';
 import { dailyNotePath, isDailyPath } from '../model/daily';
 import {
@@ -74,10 +75,16 @@ export class NoteService {
     return this.store.transaction(async (tx) => {
       const note = await this.mustGet(tx, id);
       const ms = this.now().getTime();
-      if (note.body !== body) await tx.updateNoteBody(id, body, ms);
+      if (note.body !== body) {
+        await tx.updateNoteBody(id, body, ms);
+        await tx.setNoteAttachments(id, imagePathsIn(body, note.folderPath));
+      }
       if (opts.retitle && !note.isDaily) {
         const wanted = deriveTitle(body, this.now(), this.timeZone);
-        if (wanted !== note.title && !(/^Untitled /.test(wanted) && /^Untitled /.test(note.title))) {
+        if (
+          wanted !== note.title &&
+          !(/^Untitled /.test(wanted) && /^Untitled /.test(note.title))
+        ) {
           const title = await this.freeTitle(tx, note.folderPath, wanted, id);
           await tx.moveNote(id, notePath(note.folderPath, title), false);
         }
@@ -112,6 +119,7 @@ export class NoteService {
       const title = await this.freeTitle(tx, folder, note.title, id);
       const path = notePath(folder, title);
       await tx.moveNote(id, path, await this.isDaily(tx, path));
+      await this.keepImageLinks(tx, note.id, note.body, note.folderPath, folder);
       return this.mustGet(tx, id);
     });
   }
@@ -216,7 +224,8 @@ export class NoteService {
           count++;
         }
       }
-      for (const f of await tx.listFolders()) if (isInside(f.path, from)) await tx.deleteFolder(f.path);
+      for (const f of await tx.listFolders())
+        if (isInside(f.path, from)) await tx.deleteFolder(f.path);
       return count;
     });
   }
@@ -227,12 +236,25 @@ export class NoteService {
 
   // ---------------------------------------------------------------- internals
 
+  /** After a note changes folder, rewrites its image links so they still find the same files (FR-064). */
+  private async keepImageLinks(
+    tx: LocalStoreTx,
+    id: number,
+    body: string,
+    from: string,
+    to: string,
+  ) {
+    const next = rewriteImageLinks(body, from, to);
+    if (next !== body) await tx.updateNoteBody(id, next, this.now().getTime());
+  }
+
   /** Rewrites the paths of a folder, its subfolders and every note inside, in one transaction. */
   private async relocateFolder(path: string, dest: string): Promise<string> {
     const from = normalizePath(path);
     const to = normalizePath(dest);
     if (from === to) return from;
-    if (isInside(to, from)) throw new NoteError('into-itself', 'A folder cannot be moved into itself.');
+    if (isInside(to, from))
+      throw new NoteError('into-itself', 'A folder cannot be moved into itself.');
     return this.store.transaction(async (tx) => {
       if (!(await tx.getFolder(from))) throw new NoteError('not-found', 'Folder not found.');
       if (collisionKey(from) !== collisionKey(to)) {
@@ -249,6 +271,7 @@ export class NoteService {
         if (isInside(n.folderPath, from)) {
           const np = rebasePath(n.path, from, to);
           await tx.moveNote(n.id, np, await this.isDaily(tx, np));
+          await this.keepImageLinks(tx, n.id, n.body, n.folderPath, parentPath(np));
         }
       }
       // Remove old rows, deepest first. Skip any that are also new paths (case-only rename).
@@ -285,7 +308,11 @@ export class NoteService {
    * Titles of active notes in a folder, except `exceptId`. Notes in Recently Deleted do not
    * reserve their names (see `freeTitle`).
    */
-  private async takenTitles(tx: LocalStoreTx, folder: string, exceptId?: number): Promise<string[]> {
+  private async takenTitles(
+    tx: LocalStoreTx,
+    folder: string,
+    exceptId?: number,
+  ): Promise<string[]> {
     const f = normalizePath(folder);
     return (await tx.listAllNotes())
       .filter((n) => n.folderPath === f && n.id !== exceptId && n.deletedAt === null)
@@ -305,7 +332,9 @@ export class NoteService {
   private async vacate(tx: LocalStoreTx, folder: string, title: string, exceptId?: number) {
     const f = normalizePath(folder);
     const key = collisionKey(title);
-    const inFolder = (await tx.listAllNotes()).filter((n) => n.folderPath === f && n.id !== exceptId);
+    const inFolder = (await tx.listAllNotes()).filter(
+      (n) => n.folderPath === f && n.id !== exceptId,
+    );
     for (const n of inFolder) {
       if (n.deletedAt === null || collisionKey(n.title) !== key) continue;
       const taken = [title, ...inFolder.filter((o) => o.id !== n.id).map((o) => o.title)];
@@ -315,7 +344,12 @@ export class NoteService {
     }
   }
 
-  private async assertNoteNameFree(tx: LocalStoreTx, folder: string, title: string, exceptId?: number) {
+  private async assertNoteNameFree(
+    tx: LocalStoreTx,
+    folder: string,
+    title: string,
+    exceptId?: number,
+  ) {
     const key = collisionKey(title);
     if ((await this.takenTitles(tx, folder, exceptId)).some((t) => collisionKey(t) === key)) {
       throw new NoteError('exists', `A note named “${title}” already exists here.`);
