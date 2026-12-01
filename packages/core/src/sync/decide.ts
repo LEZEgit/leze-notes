@@ -49,7 +49,8 @@ export function decide(local: LocalSide | null, base: BaseSide | null, remote: R
 
   if (base === null) {
     if (hasLocal && remote === null) return { kind: 'pushNew' };
-    if (!hasLocal && remote !== null) return local === null ? { kind: 'pull' } : { kind: 'none' };
+    // A note trashed on the phone before it ever synced does not block a remote note at that path.
+    if (!hasLocal && remote !== null) return { kind: 'pull' };
     if (hasLocal && remote !== null) {
       // Both created the same path independently. We can't compare content without downloading,
       // so treat it as a conflict: the remote keeps the name, local becomes a conflict copy.

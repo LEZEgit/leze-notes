@@ -26,7 +26,7 @@ const TABLE: [string, LocalSide | null, BaseSide | null, RemoteSide | null, Acti
   ['trashed and gone remotely → forget base', trashed, base, null, 'forgetBase'],
   ['created on both sides → conflict', edited, null, same, 'conflict'],
   ['trashed before first sync, remote absent → nothing', trashed, null, null, 'none'],
-  ['trashed before first sync, remote has one → nothing', trashed, null, same, 'none'],
+  ['trashed before first sync, remote has one → pull', trashed, null, same, 'pull'],
   ['nothing anywhere → nothing', null, null, null, 'none'],
 ];
 

@@ -11,3 +11,6 @@ export * from './storage/StorageAdapter';
 export * from './storage/sigv4';
 export * from './storage/S3StorageAdapter';
 export * from './sync/decide';
+export * from './sync/engine';
+export { MemoryLocalStore } from './testing/MemoryLocalStore';
+export { MemoryStorageAdapter } from './testing/MemoryStorageAdapter';
