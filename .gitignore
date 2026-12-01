@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.expo/
+web-build/
+ios/
+android/
+*.tsbuildinfo
+.env*
+!.env.example
+npm-debug.log*
+.DS_Store
+apps/mobile/assets/editor/editor.html
+apps/mobile/assets/editor/editorHtml.generated.ts
+expo-env.d.ts

@@ -1,0 +1,45 @@
+{
+  "name": "mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "pnpm build:editor && expo start",
+    "ios": "pnpm build:editor && expo start --ios",
+    "build:editor": "pnpm --filter @leze/editor build",
+    "eas-build-post-install": "pnpm build:editor",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^15.1.1",
+    "@leze/core": "workspace:*",
+    "expo": "~58.1.0",
+    "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.22",
+    "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
+    "expo-linking": "~58.0.17",
+    "expo-localization": "~58.0.5",
+    "expo-router": "~58.0.33",
+    "expo-splash-screen": "~58.0.15",
+    "expo-sqlite": "~58.0.18",
+    "expo-status-bar": "~58.0.5",
+    "expo-symbols": "~58.0.5",
+    "expo-system-ui": "~58.0.7",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1",
+    "react-native-webview": "14.0.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@leze/editor": "workspace:*",
+    "@types/react": "^19.3.3",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Build editor bundle
+        run: pnpm build:editor
+      - name: Typecheck
+        run: pnpm -r --if-present typecheck
+      - name: Unit tests (core, editor, app store)
+        run: pnpm -r --if-present test
+      - name: Bundle the iOS app (catches Metro / import errors)
+        working-directory: apps/mobile
+        run: npx expo export --platform ios --output-dir /tmp/expo-export
+        env:
+          EXPO_OFFLINE: '1'
+          CI: '1'
