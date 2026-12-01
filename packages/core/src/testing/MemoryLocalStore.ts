@@ -3,7 +3,13 @@
  * (snapshot + rollback on throw).
  */
 import type { ListNotesOptions, LocalStore, LocalStoreTx, NewNote } from '../local/LocalStore';
-import { ancestorFolders, baseName, normalizePath, parentPath, titleFromPath } from '../model/paths';
+import {
+  ancestorFolders,
+  baseName,
+  normalizePath,
+  parentPath,
+  titleFromPath,
+} from '../model/paths';
 import {
   DEFAULT_SETTINGS,
   type Attachment,
@@ -135,7 +141,8 @@ export class MemoryLocalStore implements LocalStore {
   }
   async insertNote(n: NewNote): Promise<Note> {
     const path = normalizePath(n.path);
-    if (await this.getNoteByPath(path)) throw new Error(`UNIQUE constraint failed: note.path (${path})`);
+    if (await this.getNoteByPath(path))
+      throw new Error(`UNIQUE constraint failed: note.path (${path})`);
     await this.ensureFolder(parentPath(path));
     const note: Note = {
       id: this.s.nextNoteId++,
@@ -204,6 +211,12 @@ export class MemoryLocalStore implements LocalStore {
   }
   async upsertAttachment(a: Attachment) {
     this.s.attachments.set(a.path, { ...a });
+  }
+  async listAttachments() {
+    return [...this.s.attachments.values()].map((a) => ({ ...a }));
+  }
+  async deleteAttachment(path: string) {
+    this.s.attachments.delete(path);
   }
   async setNoteAttachments(noteId: number, paths: string[]) {
     this.s.noteAttachments.set(noteId, [...paths]);

@@ -58,7 +58,12 @@ export interface LocalStoreTx {
   listAllNotes(): Promise<Note[]>;
   insertNote(n: NewNote): Promise<Note>;
   /** Saves new text. Sets `dirty` and `modifiedAt` unless `opts.dirty === false` (a pull). */
-  updateNoteBody(id: number, body: string, modifiedAt: EpochMs, opts?: { dirty?: boolean }): Promise<void>;
+  updateNoteBody(
+    id: number,
+    body: string,
+    modifiedAt: EpochMs,
+    opts?: { dirty?: boolean },
+  ): Promise<void>;
   /** Changes the path (rename or move). Also updates `folderPath`, `title`, `isDaily`. */
   moveNote(id: number, newPath: string, isDaily: boolean): Promise<void>;
   setPinned(id: number, pinned: boolean): Promise<void>;
@@ -72,6 +77,8 @@ export interface LocalStoreTx {
   // Attachments
   getAttachment(path: string): Promise<Attachment | null>;
   upsertAttachment(a: Attachment): Promise<void>;
+  listAttachments(): Promise<Attachment[]>;
+  deleteAttachment(path: string): Promise<void>;
   /** Replaces the set of attachments a note links to. */
   setNoteAttachments(noteId: number, paths: string[]): Promise<void>;
 

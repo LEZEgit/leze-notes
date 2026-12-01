@@ -9,6 +9,7 @@ import { EditorSelection, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { createEditor, type EditorHandle } from './editor';
 import { showMatches } from './find';
+import { setImageBase } from './livePreview';
 import { activeFormats, formatSpec } from './format';
 import {
   CHANGE_DEBOUNCE_MS,
@@ -103,6 +104,7 @@ export class EditorBridge {
         this.flush();
         this.noteId = msg.noteId;
         this.baseDir = msg.baseDir;
+        setImageBase(msg.baseDir);
         this.seq = 0;
         this.lastSentSeq = 0;
         this.editor.setTheme(msg.theme, msg.fontScale);
@@ -132,8 +134,10 @@ export class EditorBridge {
         view.focus();
         break;
       case 'insertImage': {
-        const text = `![${msg.alt}](${msg.relPath})`;
+        // Images go on a line of their own, so they render as a block in every Markdown app.
         const { from, to } = view.state.selection.main;
+        const lineStart = view.state.doc.lineAt(from).from === from;
+        const text = `${lineStart ? '' : '\n'}![${msg.alt}](${msg.relPath.replace(/ /g, '%20')})\n`;
         view.dispatch({
           changes: { from, to, insert: text },
           selection: EditorSelection.cursor(from + text.length),

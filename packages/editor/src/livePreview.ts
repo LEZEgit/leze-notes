@@ -55,6 +55,65 @@ class BulletWidget extends WidgetType {
   }
 }
 
+/**
+ * Folder URL that relative image links resolve against (the open note's folder in the app's
+ * local copy of the bucket, ending in `/`). Set by the bridge on `load`.
+ */
+let imageBase = '';
+export function setImageBase(dir: string): void {
+  imageBase = dir && !dir.endsWith('/') ? dir + '/' : dir;
+}
+
+/** `_attachments/a b.jpg` → `<base>_attachments/a%20b.jpg`; absolute URLs pass through. */
+export function resolveImageSrc(url: string, base = imageBase): string {
+  const u = url.trim().replace(/^<|>$/g, '');
+  if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return u;
+  const enc = u
+    .split('/')
+    .map((seg) => {
+      try {
+        return encodeURIComponent(decodeURIComponent(seg));
+      } catch {
+        return encodeURIComponent(seg);
+      }
+    })
+    .join('/');
+  return base + enc;
+}
+
+class ImageWidget extends WidgetType {
+  constructor(
+    readonly src: string,
+    readonly alt: string,
+  ) {
+    super();
+  }
+  override eq(other: ImageWidget): boolean {
+    return other.src === this.src && other.alt === this.alt;
+  }
+  toDOM(view: EditorView): HTMLElement {
+    const wrap = document.createElement('span');
+    wrap.className = 'cm-lp-image';
+    const img = document.createElement('img');
+    img.alt = this.alt;
+    img.src = this.src;
+    img.addEventListener('load', () => view.requestMeasure());
+    img.addEventListener('error', () => {
+      wrap.textContent = '';
+      wrap.className = 'cm-lp-image cm-lp-image-missing';
+      wrap.textContent = this.alt
+        ? `Image not available yet: ${this.alt}`
+        : 'Image not available yet';
+      view.requestMeasure();
+    });
+    wrap.appendChild(img);
+    return wrap;
+  }
+  override get estimatedHeight(): number {
+    return 200;
+  }
+}
+
 const hide = Decoration.replace({});
 const bullet = Decoration.replace({ widget: new BulletWidget() });
 const mark = (cls: string) => Decoration.mark({ class: cls });
@@ -81,7 +140,7 @@ export function buildDecorations(view: EditorView): DecorationSet {
   const isActive = (pos: number) => active.has(state.doc.lineAt(pos).number);
   const decos: Range<Decoration>[] = [];
   const addLines = (from: number, to: number, cls: string) => {
-    for (let pos = from; pos <= to; ) {
+    for (let pos = from; pos <= to;) {
       const l = state.doc.lineAt(pos);
       decos.push(line(cls).range(l.from));
       pos = l.to + 1;
@@ -156,6 +215,19 @@ export function buildDecorations(view: EditorView): DecorationSet {
             if (second && second.from < node.to) decos.push(hide.range(second.from, node.to));
             return false;
           }
+          case 'Image': {
+            const urlNode = node.node.getChild('URL');
+            if (!urlNode) return false;
+            const url = state.sliceDoc(urlNode.from, urlNode.to);
+            const marks = node.node.getChildren('LinkMark');
+            const alt = marks[0] && marks[1] ? state.sliceDoc(marks[0].to, marks[1].from) : '';
+            const widget = new ImageWidget(resolveImageSrc(url), alt);
+            // Editing the line shows the Markdown with the picture below it; otherwise just the picture.
+            if (isActive(node.from))
+              decos.push(Decoration.widget({ widget, side: 1 }).range(node.to));
+            else decos.push(Decoration.replace({ widget }).range(node.from, node.to));
+            return false;
+          }
           case 'Blockquote':
             addLines(node.from, node.to, 'cm-lp-quote');
             return;
@@ -183,10 +255,14 @@ export function buildDecorations(view: EditorView): DecorationSet {
           case 'TaskMarker': {
             const checked = /x/i.test(state.sliceDoc(node.from, node.to));
             const sel = state.selection.main;
-            const cursorInside = view.hasFocus && sel.from <= node.to && sel.to >= node.from && isActive(node.from);
+            const cursorInside =
+              view.hasFocus && sel.from <= node.to && sel.to >= node.from && isActive(node.from);
             if (!cursorInside || !sel.empty) {
               decos.push(
-                Decoration.replace({ widget: new CheckboxWidget(checked) }).range(node.from, node.to),
+                Decoration.replace({ widget: new CheckboxWidget(checked) }).range(
+                  node.from,
+                  node.to,
+                ),
               );
             }
             if (checked) {

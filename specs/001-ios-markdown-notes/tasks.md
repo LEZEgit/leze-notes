@@ -156,12 +156,12 @@ pnpm monorepo per plan.md: `apps/mobile/` (Expo app), `packages/core/` (pure TS)
 
 **Independent Test**: quickstart.md V8.
 
-- [ ] T061 [P] [US6] Implement image link parsing and rewriting in `packages/core/src/markdown/images.ts`: extract relative image paths from a body; rewrite links when a note moves (FR-064); unique name generator for data-model.md `Attachment.path`
-- [ ] T062 [P] [US6] Unit tests for image link parsing/rewriting in `packages/core/tests/unit/images.test.ts`
-- [ ] T063 [US6] Implement attachment service in `apps/mobile/src/state/attachments.ts`: import from picker/camera/clipboard, resize/convert with `expo-image-manipulator` (max 2,500 px, JPEG for photos, PNG for screenshots, FR-062), write to app documents, record data-model.md `Attachment.local_uri`, `Attachment.bytes`; maintain `note_attachment` on save and `Attachment.last_referenced_at`
-- [ ] T064 [US6] Add image buttons (Photos, Camera) to `FormatToolbar.tsx` and paste handling via `pasteImage` + `expo-clipboard` `getImageAsync` (US6 scenarios 1–2)
-- [ ] T065 [P] [US6] Render inline images in `packages/editor/src/livePreview.ts` using local file URLs resolved from `baseDir`; placeholder for missing images
-- [ ] T066 [US6] Extend sync for attachments in `packages/core/src/sync/engine.ts`: binary put/get, images pushed before notes that reference them (`Op.depends_on`), download all images for offline (FR-063); move images with notes on in-app moves
+- [X] T061 [P] [US6] Implement image link parsing and rewriting in `packages/core/src/markdown/images.ts`: extract relative image paths from a body; rewrite links when a note moves (FR-064); unique name generator for data-model.md `Attachment.path` *(done 2026-12-01: images never move on the phone; when a note changes folder its links are rewritten to keep pointing at the same file)*
+- [X] T062 [P] [US6] Unit tests for image link parsing/rewriting in `packages/core/tests/unit/images.test.ts` *(done 2026-12-01)*
+- [X] T063 [US6] Implement attachment service in `apps/mobile/src/state/attachments.ts`: import from picker/camera/clipboard, resize/convert with `expo-image-manipulator` (max 2,500 px, JPEG for photos, PNG for screenshots, FR-062), write to app documents, record data-model.md `Attachment.local_uri`, `Attachment.bytes`; maintain `note_attachment` on save and `Attachment.last_referenced_at` *(done 2026-12-01; `note_attachment` maintained on save; `last_referenced_at` set on insert only)*
+- [X] T064 [US6] Add image buttons (Photos, Camera) to `FormatToolbar.tsx` and paste handling via `pasteImage` + `expo-clipboard` `getImageAsync` (US6 scenarios 1–2) *(done 2026-12-01)*
+- [X] T065 [P] [US6] Render inline images in `packages/editor/src/livePreview.ts` using local file URLs resolved from `baseDir`; placeholder for missing images *(done 2026-12-01; the WebView reads a local copy of the bucket under Documents/bucket)*
+- [X] T066 [US6] Extend sync for attachments in `packages/core/src/sync/engine.ts`: binary put/get, images pushed before notes that reference them (`Op.depends_on`), download all images for offline (FR-063); move images with notes on in-app moves *(done 2026-12-01 without the op queue: images are immutable, so upload-if-absent runs before notes in each pass; every image is downloaded; the phone never deletes images from the bucket. Moving images with notes is replaced by link rewriting, see T061)*
 - [ ] T067 [US6] Orphan cleanup in `apps/mobile/src/state/attachments.ts`: unreferenced > 30 days → trash (data-model.md `Attachment.deleted_at`)
 
 **Checkpoint**: V8 passes; images show in Obsidian on desktop.
