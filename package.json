@@ -6,14 +6,17 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "pnpm -r --if-present test",
+    "build:editor": "pnpm --filter @leze/editor build",
+    "test": "pnpm build:editor && pnpm -r --if-present test",
     "lint": "eslint .",
-    "typecheck": "pnpm -r --if-present typecheck",
+    "typecheck": "pnpm build:editor && pnpm -r --if-present typecheck",
+    "start": "pnpm --filter mobile start",
     "format": "prettier --write ."
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
     "typescript": "~5.9.3",

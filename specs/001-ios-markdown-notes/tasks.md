@@ -27,14 +27,14 @@ pnpm monorepo per plan.md: `apps/mobile/` (Expo app), `packages/core/` (pure TS)
 
 **Purpose**: Monorepo, tooling, CI
 
-- [ ] T001 Create pnpm workspace at repo root: `package.json` (private, scripts `test`, `lint`, `typecheck`), `pnpm-workspace.yaml` listing `apps/*` and `packages/*`, `.nvmrc` (Node 22), `.gitignore`
-- [ ] T002 [P] Create shared TypeScript config `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`, ES2022) and ESLint + Prettier config in `eslint.config.js` and `.prettierrc`
-- [ ] T003 [P] Scaffold `packages/core/` with `package.json`, `tsconfig.json`, `src/index.ts`, Vitest config `vitest.config.ts`; add an ESLint rule forbidding imports of `react`, `react-native` and `expo*` in this package (constitution V)
-- [ ] T004 [P] Scaffold `packages/editor/` with Vite config `vite.config.ts` that builds a single self-contained `dist/editor.html` (inline JS/CSS) and a dev server page `index.html`
-- [ ] T005 Scaffold Expo SDK 58 app in `apps/mobile/` with Expo Router and TypeScript (`app.json` name "LEZE Notes", bundle id `com.leze.notes`, iOS only, `expo-sqlite` plugin with `enableFTS: true`); add workspace dependencies on `core` and `editor`; configure Metro for the monorepo in `apps/mobile/metro.config.js`
-- [ ] T006 [P] Add EAS config `apps/mobile/eas.json` with `development`, `preview` and `production` profiles (iOS, internal distribution for development)
-- [ ] T007 [P] Add GitHub Actions workflow `.github/workflows/ci.yml` on ubuntu-latest: pnpm install, lint, typecheck, `packages/core` unit tests, `packages/editor` build; plus an integration job with a MinIO service container running `packages/core` integration tests
-- [ ] T008 [P] Add a script `packages/editor/scripts/copy-to-app.mjs` that copies `dist/editor.html` to `apps/mobile/assets/editor/editor.html`, run as a `prebuild` step of the app
+- [X] T001 Create pnpm workspace at repo root: `package.json` (private, scripts `test`, `lint`, `typecheck`), `pnpm-workspace.yaml` listing `apps/*` and `packages/*`, `.nvmrc` (Node 22), `.gitignore`
+- [X] T002 [P] Create shared TypeScript config `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`, ES2022) and ESLint + Prettier config in `eslint.config.js` and `.prettierrc`
+- [X] T003 [P] Scaffold `packages/core/` with `package.json`, `tsconfig.json`, `src/index.ts`, Vitest config `vitest.config.ts`; add an ESLint rule forbidding imports of `react`, `react-native` and `expo*` in this package (constitution V)
+- [X] T004 [P] Scaffold `packages/editor/` with Vite config `vite.config.ts` that builds a single self-contained `dist/editor.html` (inline JS/CSS) and a dev server page `index.html`
+- [X] T005 Scaffold Expo SDK 58 app in `apps/mobile/` with Expo Router and TypeScript (`app.json` name "LEZE Notes", bundle id `com.leze.notes`, iOS only, `expo-sqlite` plugin with `enableFTS: true`); add workspace dependencies on `core` and `editor`; configure Metro for the monorepo in `apps/mobile/metro.config.js`
+- [X] T006 [P] Add EAS config `apps/mobile/eas.json` with `development`, `preview` and `production` profiles (iOS, internal distribution for development)
+- [ ] T007 [P] Add GitHub Actions workflow `.github/workflows/ci.yml` on ubuntu-latest: pnpm install, lint, typecheck, `packages/core` unit tests, `packages/editor` build; plus an integration job with a MinIO service container running `packages/core` integration tests *(partial 2026-12-01: lint, typecheck, unit tests, editor build and iOS bundle check run in CI; MinIO integration job comes with the sync engine)*
+- [X] T008 [P] Add a script `packages/editor/scripts/copy-to-app.mjs` that copies `dist/editor.html` to `apps/mobile/assets/editor/editor.html`, run as a `prebuild` step of the app
 
 **Checkpoint**: `pnpm install && pnpm test && pnpm --filter mobile start` works; app opens in Expo Go on the iPhone showing a placeholder screen.
 
@@ -44,19 +44,19 @@ pnpm monorepo per plan.md: `apps/mobile/` (Expo app), `packages/core/` (pure TS)
 
 **Purpose**: Domain model, local store, navigation shell, editor host. Blocks all user stories.
 
-- [ ] T009 [P] Define domain types `Note`, `Folder`, `Attachment`, `SyncBase`, `Op`, `Settings` in `packages/core/src/model/types.ts` mirroring data-model.md (Note.*, Folder.*, Attachment.*, SyncBase.*, Op.*, Settings.*)
-- [ ] T010 [P] Implement path rules in `packages/core/src/model/paths.ts`: NFC normalization, segment validation per data-model.md `Folder.name`, `parentPath()`, `joinPath()`, case-insensitive collision key
-- [ ] T011 [P] Unit tests for path rules in `packages/core/tests/unit/paths.test.ts` (unsafe characters, trailing dots, NFC vs NFD, case collisions)
-- [ ] T012 [P] Implement title derivation in `packages/core/src/markdown/title.ts` per data-model.md `Note.title` validation rules (strip Markdown markers, replace unsafe chars, max 120, `Untitled YYYY-MM-DD HHmm` fallback) and collision suffixing (` 2`, ` 3`, case-insensitive)
-- [ ] T013 [P] Unit tests for title derivation in `packages/core/tests/unit/title.test.ts`
-- [ ] T014 Define the `LocalStore` interface (transactions, CRUD for notes/folders/attachments, sync base, op queue, settings) in `packages/core/src/local/LocalStore.ts`
-- [ ] T015 Create SQLite schema and migration runner in `apps/mobile/src/db/schema.ts` and `apps/mobile/src/db/migrate.ts`: tables `folder`, `note` (incl. `dirty`), `attachment`, `note_attachment`, `sync_base`, `op`, `settings`, `storage_target`, and FTS5 table `note_fts(title, body)` per data-model.md (Folder.path, Note.path UNIQUE, Note.folder_path FK, Attachment.path, SyncBase.path, Op.id)
-- [ ] T016 Implement `SqliteLocalStore` in `apps/mobile/src/db/SqliteLocalStore.ts` implementing `LocalStore`; every note save updates `note`, `note_fts` and `dirty` in one transaction (constitution I)
-- [ ] T017 [P] Create theme and typography tokens (light/dark, Dynamic Type scaling, spacing, SF-style font stack) in `apps/mobile/src/ui/theme.ts` and a `useTheme()` hook
-- [ ] T018 Create root layout `apps/mobile/app/_layout.tsx`: native stack, DB open + migrate on start, theme provider, placeholder hooks for lock gate and sync lifecycle
-- [ ] T019 [P] Implement CodeMirror 6 editor base in `packages/editor/src/editor.ts`: Markdown (GFM) language, history, soft wrap, light/dark theme matching `theme.ts`, font scale from bridge
-- [ ] T020 [P] Implement the editor side of the bridge in `packages/editor/src/bridge.ts` per contracts/editor-bridge.md (`load`, `setTheme`, `focus`/`blur`, `format`; emits `ready`, `changed` debounced 300 ms with `seq`, `flush` on blur/visibilitychange, `selection`)
-- [ ] T021 Implement `<MarkdownEditor/>` host in `apps/mobile/src/editor/MarkdownEditor.tsx`: loads `assets/editor/editor.html` in `react-native-webview`, typed message bridge, ignores `changed` for other `noteId` or lower `seq`, keyboard insets via `react-native-keyboard-controller`
+- [X] T009 [P] Define domain types `Note`, `Folder`, `Attachment`, `SyncBase`, `Op`, `Settings` in `packages/core/src/model/types.ts` mirroring data-model.md (Note.*, Folder.*, Attachment.*, SyncBase.*, Op.*, Settings.*)
+- [X] T010 [P] Implement path rules in `packages/core/src/model/paths.ts`: NFC normalization, segment validation per data-model.md `Folder.name`, `parentPath()`, `joinPath()`, case-insensitive collision key
+- [X] T011 [P] Unit tests for path rules in `packages/core/tests/unit/paths.test.ts` (unsafe characters, trailing dots, NFC vs NFD, case collisions)
+- [X] T012 [P] Implement title derivation in `packages/core/src/markdown/title.ts` per data-model.md `Note.title` validation rules (strip Markdown markers, replace unsafe chars, max 120, `Untitled YYYY-MM-DD HHmm` fallback) and collision suffixing (` 2`, ` 3`, case-insensitive)
+- [X] T013 [P] Unit tests for title derivation in `packages/core/tests/unit/title.test.ts`
+- [X] T014 Define the `LocalStore` interface (transactions, CRUD for notes/folders/attachments, sync base, op queue, settings) in `packages/core/src/local/LocalStore.ts`
+- [X] T015 Create SQLite schema and migration runner in `apps/mobile/src/db/schema.ts` and `apps/mobile/src/db/migrate.ts`: tables `folder`, `note` (incl. `dirty`), `attachment`, `note_attachment`, `sync_base`, `op`, `settings`, `storage_target`, and FTS5 table `note_fts(title, body)` per data-model.md (Folder.path, Note.path UNIQUE, Note.folder_path FK, Attachment.path, SyncBase.path, Op.id)
+- [X] T016 Implement `SqliteLocalStore` in `apps/mobile/src/db/SqliteLocalStore.ts` implementing `LocalStore`; every note save updates `note`, `note_fts` and `dirty` in one transaction (constitution I)
+- [X] T017 [P] Create theme and typography tokens (light/dark, Dynamic Type scaling, spacing, SF-style font stack) in `apps/mobile/src/ui/theme.ts` and a `useTheme()` hook
+- [X] T018 Create root layout `apps/mobile/app/_layout.tsx`: native stack, DB open + migrate on start, theme provider, placeholder hooks for lock gate and sync lifecycle
+- [X] T019 [P] Implement CodeMirror 6 editor base in `packages/editor/src/editor.ts`: Markdown (GFM) language, history, soft wrap, light/dark theme matching `theme.ts`, font scale from bridge
+- [X] T020 [P] Implement the editor side of the bridge in `packages/editor/src/bridge.ts` per contracts/editor-bridge.md (`load`, `setTheme`, `focus`/`blur`, `format`; emits `ready`, `changed` debounced 300 ms with `seq`, `flush` on blur/visibilitychange, `selection`)
+- [X] T021 Implement `<MarkdownEditor/>` host in `apps/mobile/src/editor/MarkdownEditor.tsx`: loads `assets/editor/editor.html` in `react-native-webview`, typed message bridge, ignores `changed` for other `noteId` or lower `seq`, keyboard insets via `react-native-keyboard-controller` *(done 2026-12-01 with React Native `Keyboard` events instead of react-native-keyboard-controller, so the app also runs in Expo Go)*
 - [ ] T022 **Spike (time-box 2 days)**: run the editor on the iPhone; check typing latency, selection handles, keyboard avoidance, scroll; record findings and any decision change in `specs/001-ios-markdown-notes/research.md` (R9)
 
 **Checkpoint**: The app opens a hard-coded note in the editor on the iPhone; edits survive an app restart.
@@ -69,14 +69,14 @@ pnpm monorepo per plan.md: `apps/mobile/` (Expo app), `packages/core/` (pure TS)
 
 **Independent Test**: quickstart.md V1 (airplane mode: Today → write → force quit → reopen; text intact).
 
-- [ ] T023 [P] [US1] Implement daily-note path logic in `packages/core/src/model/daily.ts`: `dailyNotePath(journalFolder, date, timeZone)` → `<journal>/YYYY/YYYY-MM-DD.md`, `isDailyPath()` for data-model.md `Note.is_daily`; uses Settings.journal_folder
-- [ ] T024 [P] [US1] Unit tests for daily-note logic in `packages/core/tests/unit/daily.test.ts` (time zones, year boundary, custom journal folder)
-- [ ] T025 [US1] Implement note service in `apps/mobile/src/state/notes.ts`: `createNote(folder)`, `saveNote(id, text)` (first save names the file via `title.ts`; later saves never rename, FR-005), `openOrCreateToday()`; sets data-model.md `Note.created_at`, `Note.modified_at`, `Note.dirty`
-- [ ] T026 [US1] Build editor screen `apps/mobile/app/note/[id].tsx`: full-screen `MarkdownEditor`, large title from file name, save on `changed`/`flush`, flush on `AppState` background (FR-003)
-- [ ] T027 [P] [US1] Add live-preview decorations in `packages/editor/src/livePreview.ts`: hide Markdown markers outside the cursor line, style headings, bold/italic, strikethrough, inline code, links, blockquotes; render task-list checkboxes as tappable toggles (FR-002)
-- [ ] T028 [P] [US1] Add keyboard accessory toolbar in `apps/mobile/src/editor/FormatToolbar.tsx` (bold, italic, heading, checklist, list, link, code) sending `format` messages
-- [ ] T029 [US1] Add **Today** button to the home screen `apps/mobile/app/index.tsx` and a Home Screen quick action via `expo-quick-actions` in `apps/mobile/src/platform/quickActions.ts` (FR-014)
-- [ ] T030 [US1] Add journal folder setting screen `apps/mobile/app/settings/journal.tsx` (Settings.journal_folder)
+- [X] T023 [P] [US1] Implement daily-note path logic in `packages/core/src/model/daily.ts`: `dailyNotePath(journalFolder, date, timeZone)` → `<journal>/YYYY/YYYY-MM-DD.md`, `isDailyPath()` for data-model.md `Note.is_daily`; uses Settings.journal_folder
+- [X] T024 [P] [US1] Unit tests for daily-note logic in `packages/core/tests/unit/daily.test.ts` (time zones, year boundary, custom journal folder)
+- [X] T025 [US1] Implement note service in `apps/mobile/src/state/notes.ts`: `createNote(folder)`, `saveNote(id, text)` (first save names the file via `title.ts`; later saves never rename, FR-005), `openOrCreateToday()`; sets data-model.md `Note.created_at`, `Note.modified_at`, `Note.dirty` *(done 2026-12-01: logic lives in `packages/core/src/notes/NoteService.ts` so it is unit-tested in Node; the title follows the first line until Enter is pressed, then is fixed)*
+- [X] T026 [US1] Build editor screen `apps/mobile/app/note/[id].tsx`: full-screen `MarkdownEditor`, large title from file name, save on `changed`/`flush`, flush on `AppState` background (FR-003)
+- [X] T027 [P] [US1] Add live-preview decorations in `packages/editor/src/livePreview.ts`: hide Markdown markers outside the cursor line, style headings, bold/italic, strikethrough, inline code, links, blockquotes; render task-list checkboxes as tappable toggles (FR-002)
+- [X] T028 [P] [US1] Add keyboard accessory toolbar in `apps/mobile/src/editor/FormatToolbar.tsx` (bold, italic, heading, checklist, list, link, code) sending `format` messages
+- [ ] T029 [US1] Add **Today** button to the home screen `apps/mobile/app/index.tsx` and a Home Screen quick action via `expo-quick-actions` in `apps/mobile/src/platform/quickActions.ts` (FR-014) *(partial 2026-12-01: Today button done; Home Screen quick action deferred until a dev build, since expo-quick-actions is not in Expo Go)*
+- [X] T030 [US1] Add journal folder setting screen `apps/mobile/app/settings/journal.tsx` (Settings.journal_folder)
 - [ ] T031 [US1] Measure cold start → typing and save latency on device; record results in `specs/001-ios-markdown-notes/quickstart.md` (SC-004 target < 1 s)
 
 **Checkpoint**: V1 passes on the iPhone. The app is usable as an offline journal.
@@ -89,13 +89,13 @@ pnpm monorepo per plan.md: `apps/mobile/` (Expo app), `packages/core/` (pure TS)
 
 **Independent Test**: quickstart.md V3 and V9 (local part: delete → restore).
 
-- [ ] T032 [P] [US3] Implement folder tree builder in `packages/core/src/model/tree.ts`: build nested tree from folder paths, counts per folder, stable sort; marks empty folders needing a marker (data-model.md `Folder.has_marker`)
-- [ ] T033 [P] [US3] Unit tests for tree builder in `packages/core/tests/unit/tree.test.ts`
-- [ ] T034 [US3] Implement folder and move operations in `apps/mobile/src/state/folders.ts`: create (validated per data-model.md `Folder.name`), rename, move note, move folder (rewrites `Note.path`/`Note.folder_path` for all descendants in one transaction; records old→new paths for sync), persist `Folder.collapsed`
-- [ ] T035 [US3] Build home screen folder tree in `apps/mobile/app/index.tsx`: expandable/collapsible rows with chevrons, indentation, note counts, swipe actions (rename, delete), "New folder" (FR-010, FR-011)
-- [ ] T036 [US3] Build note list screen `apps/mobile/app/folder/[...path].tsx`: subfolders then notes, sort by modified/created/title (FR-012), pinned first (FR-013, data-model.md `Note.pinned`), swipe to pin/delete, preview snippet, new-note button
-- [ ] T037 [US3] Implement move/rename UI: folder picker sheet `apps/mobile/src/ui/FolderPicker.tsx`, rename dialog for notes and folders
-- [ ] T038 [US3] Implement trash in `apps/mobile/src/state/trash.ts` and screen `apps/mobile/app/trash.tsx`: delete sets data-model.md `Note.deleted_at`; restore; purge after 30 days on launch (FR-004)
+- [X] T032 [P] [US3] Implement folder tree builder in `packages/core/src/model/tree.ts`: build nested tree from folder paths, counts per folder, stable sort; marks empty folders needing a marker (data-model.md `Folder.has_marker`)
+- [X] T033 [P] [US3] Unit tests for tree builder in `packages/core/tests/unit/tree.test.ts`
+- [X] T034 [US3] Implement folder and move operations in `apps/mobile/src/state/folders.ts`: create (validated per data-model.md `Folder.name`), rename, move note, move folder (rewrites `Note.path`/`Note.folder_path` for all descendants in one transaction; records old→new paths for sync), persist `Folder.collapsed`
+- [ ] T035 [US3] Build home screen folder tree in `apps/mobile/app/index.tsx`: expandable/collapsible rows with chevrons, indentation, note counts, swipe actions (rename, delete), "New folder" (FR-010, FR-011) *(partial 2026-12-01: tree, chevrons, counts, new folder done; folder actions are on long-press menus, swipe actions pending in T039)*
+- [ ] T036 [US3] Build note list screen `apps/mobile/app/folder/[...path].tsx`: subfolders then notes, sort by modified/created/title (FR-012), pinned first (FR-013, data-model.md `Note.pinned`), swipe to pin/delete, preview snippet, new-note button *(partial 2026-12-01: list, sort, pin, snippets, new note done; note actions on long-press menu, swipe pending in T039)*
+- [X] T037 [US3] Implement move/rename UI: folder picker sheet `apps/mobile/src/ui/FolderPicker.tsx`, rename dialog for notes and folders
+- [X] T038 [US3] Implement trash in `apps/mobile/src/state/trash.ts` and screen `apps/mobile/app/trash.tsx`: delete sets data-model.md `Note.deleted_at`; restore; purge after 30 days on launch (FR-004)
 - [ ] T039 [US3] Visual polish pass on tree and list (spacing, haptics on expand/collapse and swipe, large titles, empty states) verified on device against FR-050/FR-051
 
 **Checkpoint**: V3 passes locally. US1 + US3 = a complete offline notes app.
@@ -118,7 +118,7 @@ pnpm monorepo per plan.md: `apps/mobile/` (Expo app), `packages/core/` (pure TS)
 
 ### Implementation for User Story 4
 
-- [ ] T045 [P] [US4] Implement in-memory `StorageAdapter` and `LocalStore` fakes in `packages/core/src/testing/` for tests
+- [ ] T045 [P] [US4] Implement in-memory `StorageAdapter` and `LocalStore` fakes in `packages/core/src/testing/` for tests *(partial 2026-12-01: `MemoryLocalStore` done; in-memory StorageAdapter comes with the sync engine)*
 - [ ] T046 [P] [US4] Implement `decide(local, base, remote)` pure function in `packages/core/src/sync/decide.ts` (uses data-model.md `SyncBase.base_etag`, `SyncBase.base_hash`, `Note.dirty`; never timestamps)
 - [ ] T047 [P] [US4] Implement SigV4 signer with `@noble/hashes` in `packages/core/src/storage/sigv4.ts`
 - [ ] T048 [US4] Implement `S3StorageAdapter` per contracts/storage-adapter.md in `packages/core/src/storage/S3StorageAdapter.ts` (R2 endpoint, region `auto`, path-style; `If-Match`/`If-None-Match: *`; 412 → `PreconditionFailed`; HEAD-then-DELETE; `cf-copy-destination-if-none-match` with get+put fallback; error classes `AuthError`/`TransientError`; minimal ListObjectsV2 XML parser)
@@ -175,8 +175,8 @@ pnpm monorepo per plan.md: `apps/mobile/` (Expo app), `packages/core/` (pure TS)
 **Independent Test**: quickstart.md V7 (2,000 notes, < 200 ms).
 
 - [ ] T068 [P] [US5] Add fixture generator for 2,000 realistic notes in `packages/core/tests/fixtures/generateNotes.ts` (also usable to seed the app in development builds)
-- [ ] T069 [US5] Implement search query in `apps/mobile/src/db/search.ts`: FTS5 prefix query, `bm25()` with title weighted higher, snippets with highlights, excludes trashed notes
-- [ ] T070 [US5] Build search screen `apps/mobile/app/search.tsx` with a native search bar on the home screen, debounced as-you-type results, recent searches
+- [X] T069 [US5] Implement search query in `apps/mobile/src/db/search.ts`: FTS5 prefix query, `bm25()` with title weighted higher, snippets with highlights, excludes trashed notes
+- [ ] T070 [US5] Build search screen `apps/mobile/app/search.tsx` with a native search bar on the home screen, debounced as-you-type results, recent searches *(partial 2026-12-01: search screen with as-you-type results and highlights; recent searches pending)*
 - [ ] T071 [US5] Measure search latency with the fixture set on device; record in quickstart.md (SC-005)
 
 **Checkpoint**: V7 passes.

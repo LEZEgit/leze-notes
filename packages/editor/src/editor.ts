@@ -36,6 +36,8 @@ export function baseExtensions(): Extension[] {
     markdown({ base: markdownLanguage, addKeymap: true }),
     keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
     livePreview,
+    // Keep the cursor clear of the app's formatting bar that sits above the keyboard.
+    EditorView.scrollMargins.of(() => ({ top: 16, bottom: 72 })),
     EditorView.contentAttributes.of({
       autocapitalize: 'sentences',
       autocorrect: 'on',

@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "LEZE Notes",
+    "slug": "leze-notes",
+    "scheme": "leze",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios"],
+    "ios": {
+      "bundleIdentifier": "com.leze.notes",
+      "supportsTablet": false,
+      "config": { "usesNonExemptEncryption": false }
+    },
+    "experiments": { "typedRoutes": true },
+    "plugins": [
+      "expo-router",
+      ["expo-sqlite", { "enableFTS": true }],
+      "expo-status-bar",
+      "expo-font",
+      ["expo-splash-screen", { "backgroundColor": "#FFFFFF", "dark": { "backgroundColor": "#000000" } }],
+      "expo-localization"
+    ]
+  }
+}
